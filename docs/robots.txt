@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://smedikon.github.io/QuickCast_Mac/sitemap.xml

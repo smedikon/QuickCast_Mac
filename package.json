@@ -1,0 +1,42 @@
+{
+  "name": "quickcast",
+  "version": "1.0.0",
+  "description": "Free, 100% local macOS screen & camera recorder with built-in non-destructive MP4 and GIF editor",
+  "main": "src/main/main.js",
+  "author": "Sandeep Medikonda",
+  "license": "MIT",
+  "homepage": "https://github.com/smedikon/QuickCast_Mac#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/smedikon/QuickCast_Mac.git"
+  },
+  "bugs": {
+    "url": "https://github.com/smedikon/QuickCast_Mac/issues"
+  },
+  "keywords": [
+    "screen-recorder",
+    "macos",
+    "electron",
+    "ffmpeg",
+    "mp4",
+    "video-editor",
+    "webcam"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "prepare:mac": "node scripts/prepare-binaries.js",
+    "postinstall": "node scripts/prepare-binaries.js",
+    "dist": "npm run prepare:mac && electron-builder --mac --universal --config electron-builder.config.js",
+    "dist:dir": "npm run prepare:mac && electron-builder --mac --universal --dir --config electron-builder.config.js",
+    "test:acceptance": "node scripts/verify-acceptance.js"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.18.0",
+    "ffmpeg-static": "^5.3.0"
+  }
+}

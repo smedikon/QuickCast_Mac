@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1000 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="qc-flow-title qc-flow-desc" id="workflow-dark-root">
+        <title id="qc-flow-title">QuickCast Capture to Share Workflow</title>
+        <desc id="qc-flow-desc">End-to-end workflow from preset and ID entry through crash-safe capture, non-destructive editor trimming and blur redaction, to Standard HD MP4, sub-10MB Email MP4, Animated GIF, and macOS clipboard sharing.</desc>
+        <defs>
+      <style>#workflow-dark-root { --color-paper:   #0F1115;
+      --color-paper-2: #16191F;
+      --color-ink:     #ECEEF2;
+      --color-muted:   #9BA2B0;
+      --color-accent:  #E5AF36;
+      --font-sans:     "Host Grotesk", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-serif:    Georgia, ui-serif, serif;
+      --font-mono:     "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, monospace; }
+      #workflow-dark-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #workflow-dark-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#workflow-dark-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="workflow-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#9BA2B0"/>
+          </marker>
+          <marker id="workflow-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#E5AF36"/>
+          </marker>
+          <marker id="workflow-dark-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#76B2F5"/>
+          </marker>
+        </defs>
+
+        <rect width="1000" height="420" fill="#0F1115"/>
+
+        <!-- Arrows first -->
+        <line x1="212" y1="120" x2="264" y2="120" stroke="#76B2F5" stroke-width="1.4" marker-end="url(#workflow-dark-arrow-link)"/>
+        <line x1="436" y1="120" x2="488" y2="120" stroke="#E5AF36" stroke-width="1.4" marker-end="url(#workflow-dark-arrow-accent)"/>
+        <!-- Crash path down to Recovery -->
+        <path d="M 352,160 V 216" fill="none" stroke="#9BA2B0" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#workflow-dark-arrow)"/>
+        <!-- Recovery -> Editor -->
+        <path d="M 436,256 H 564 Q 572,256 572,248 V 164" fill="none" stroke="#9BA2B0" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#workflow-dark-arrow)"/>
+
+        <!-- Editor fan-out to 3 exports -->
+        <path d="M 672,100 H 724 Q 732,100 732,92 V 76 Q 732,68 740,68 H 780" fill="none" stroke="#E5AF36" stroke-width="1.4" marker-end="url(#workflow-dark-arrow-accent)"/>
+        <line x1="672" y1="120" x2="780" y2="120" stroke="#9BA2B0" stroke-width="1.2" marker-end="url(#workflow-dark-arrow)"/>
+        <path d="M 672,140 H 724 Q 732,140 732,148 V 196 Q 732,204 740,204 H 780" fill="none" stroke="#76B2F5" stroke-width="1.2" marker-end="url(#workflow-dark-arrow-link)"/>
+        <!-- Standard HD MP4 -> Clipboard Share -->
+        <path d="M 780,264 H 780" fill="none" stroke="none"/>
+        <path d="M 868,104 V 248" fill="none" stroke="none"/>
+        <path d="M 672,128 H 704 Q 712,128 712,136 V 264 Q 712,272 720,272 H 780" fill="none" stroke="#9BA2B0" stroke-width="1.2" marker-end="url(#workflow-dark-arrow)"/>
+
+        <!-- Arrow Labels -->
+        <rect x="218" y="100" width="40" height="14" rx="2" fill="#0F1115"/>
+        <text x="238" y="110" fill="#76B2F5" font-size="8" font-family="ui-monospace, monospace" text-anchor="middle">⌘⇧R</text>
+
+        <rect x="442" y="100" width="40" height="14" rx="2" fill="#0F1115"/>
+        <text x="462" y="110" fill="#E5AF36" font-size="8" font-family="ui-monospace, monospace" text-anchor="middle">MP4</text>
+
+        <rect x="292" y="180" width="52" height="14" rx="2" fill="#0F1115"/>
+        <text x="318" y="190" fill="#9BA2B0" font-size="8" font-family="ui-monospace, monospace" text-anchor="middle">RELAUNCH</text>
+
+        <!-- Step 1: Setup & Presets -->
+        <rect x="40" y="80" width="172" height="80" rx="6" fill="#0F1115"/>
+        <rect x="40" y="80" width="172" height="80" rx="6" fill="#76b2f5" stroke="#76B2F5" stroke-width="1" fill-opacity="0.08"/>
+        <rect x="48" y="88" width="48" height="14" rx="2" fill="none" stroke="#76b2f5" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="72" y="98" fill="#76B2F5" font-size="7" font-family="ui-monospace, monospace" text-anchor="middle">STEP 1</text>
+        <text x="126" y="122" fill="#ECEEF2" font-size="12" font-weight="600" text-anchor="middle">Preset &amp; Case ID</text>
+        <text x="126" y="140" fill="#9BA2B0" font-size="9" font-family="ui-monospace, monospace" text-anchor="middle">3s Self-Test + Source</text>
+
+        <!-- Step 2: Live Capture -->
+        <rect x="264" y="80" width="172" height="80" rx="6" fill="#0F1115"/>
+        <rect x="264" y="80" width="172" height="80" rx="6" fill="#e5af36" stroke="#E5AF36" stroke-width="1.2" fill-opacity="0.10"/>
+        <rect x="272" y="88" width="48" height="14" rx="2" fill="none" stroke="#e5af36" stroke-width="0.8" stroke-opacity="0.55"/>
+        <text x="296" y="98" fill="#E5AF36" font-size="7" font-family="ui-monospace, monospace" text-anchor="middle">STEP 2</text>
+        <text x="350" y="122" fill="#ECEEF2" font-size="12" font-weight="600" text-anchor="middle">Live Capture</text>
+        <text x="350" y="140" fill="#9BA2B0" font-size="9" font-family="ui-monospace, monospace" text-anchor="middle">Pause ⌘⇧P · Mark ⌘⇧M</text>
+
+        <!-- Recovery Branch -->
+        <rect x="264" y="216" width="172" height="80" rx="6" fill="#0F1115"/>
+        <rect x="264" y="216" width="172" height="80" rx="6" fill="#16191F" stroke="#5E6778" stroke-width="1"/>
+        <rect x="272" y="224" width="56" height="14" rx="2" fill="none" stroke="#9ba2b0" stroke-width="0.8" stroke-opacity="0.4"/>
+        <text x="300" y="234" fill="#9BA2B0" font-size="7" font-family="ui-monospace, monospace" text-anchor="middle">SAFETY</text>
+        <text x="350" y="258" fill="#ECEEF2" font-size="12" font-weight="600" text-anchor="middle">Crash Recovery</text>
+        <text x="350" y="276" fill="#9BA2B0" font-size="9" font-family="ui-monospace, monospace" text-anchor="middle">.quickcast-temp/*.webm</text>
+
+        <!-- Step 3: Non-Destructive Editor -->
+        <rect x="488" y="80" width="184" height="80" rx="6" fill="#0F1115"/>
+        <rect x="488" y="80" width="184" height="80" rx="6" fill="#e5af36" stroke="#E5AF36" stroke-width="1.2" fill-opacity="0.10"/>
+        <rect x="496" y="88" width="48" height="14" rx="2" fill="none" stroke="#e5af36" stroke-width="0.8" stroke-opacity="0.55"/>
+        <text x="520" y="98" fill="#E5AF36" font-size="7" font-family="ui-monospace, monospace" text-anchor="middle">STEP 3</text>
+        <text x="580" y="122" fill="#ECEEF2" font-size="12" font-weight="600" text-anchor="middle">Lightweight Editor</text>
+        <text x="580" y="140" fill="#9BA2B0" font-size="9" font-family="ui-monospace, monospace" text-anchor="middle">Trim · Silence · Blur</text>
+
+        <!-- Step 4 Outputs -->
+        <rect x="780" y="40" width="180" height="56" rx="6" fill="#0F1115"/>
+        <rect x="780" y="40" width="180" height="56" rx="6" fill="#16191F" stroke="#E5AF36" stroke-width="1"/>
+        <text x="870" y="64" fill="#ECEEF2" font-size="12" font-weight="600" text-anchor="middle">Standard HD MP4</text>
+        <text x="870" y="82" fill="#9BA2B0" font-size="9" font-family="ui-monospace, monospace" text-anchor="middle">1080p MP4 + Chapters</text>
+
+        <rect x="780" y="108" width="180" height="56" rx="6" fill="#0F1115"/>
+        <rect x="780" y="108" width="180" height="56" rx="6" fill="#16191F" stroke="#5E6778" stroke-width="1"/>
+        <text x="870" y="132" fill="#ECEEF2" font-size="12" font-weight="600" text-anchor="middle">Email Attachment</text>
+        <text x="870" y="150" fill="#9BA2B0" font-size="9" font-family="ui-monospace, monospace" text-anchor="middle">720p MP4 (&lt; 10 MB)</text>
+
+        <rect x="780" y="176" width="180" height="56" rx="6" fill="#0F1115"/>
+        <rect x="780" y="176" width="180" height="56" rx="6" fill="#76b2f5" stroke="#76B2F5" stroke-width="1" fill-opacity="0.08"/>
+        <text x="870" y="200" fill="#ECEEF2" font-size="12" font-weight="600" text-anchor="middle">Animated GIF</text>
+        <text x="870" y="218" fill="#9BA2B0" font-size="9" font-family="ui-monospace, monospace" text-anchor="middle">≤ 15s · 12 fps Palette</text>
+
+        <rect x="780" y="244" width="180" height="56" rx="6" fill="#0F1115"/>
+        <rect x="780" y="244" width="180" height="56" rx="6" fill="#16191F" stroke="#5E6778" stroke-width="1"/>
+        <text x="870" y="268" fill="#ECEEF2" font-size="12" font-weight="600" text-anchor="middle">1-Click Share &amp; .txt</text>
+        <text x="870" y="286" fill="#9BA2B0" font-size="9" font-family="ui-monospace, monospace" text-anchor="middle">Paste MP4 Anywhere</text>
+
+        <!-- Bottom Legend Strip -->
+        <line x1="40" y1="336" x2="960" y2="336" stroke="#eceef2" stroke-width="1" stroke-opacity="0.12"/>
+        <text x="40" y="356" fill="#9BA2B0" font-size="8" font-family="ui-monospace, monospace" letter-spacing="0.16em">LEGEND</text>
+
+        <rect x="40" y="372" width="14" height="10" rx="2" fill="#e5af36" stroke="#E5AF36" stroke-width="1.2" fill-opacity="0.10"/>
+        <text x="62" y="381" fill="#ECEEF2" font-size="10">Primary capture &amp; edit stage</text>
+
+        <rect x="260" y="372" width="14" height="10" rx="2" fill="#76b2f5" stroke="#76B2F5" stroke-width="1" fill-opacity="0.08"/>
+        <text x="282" y="381" fill="#ECEEF2" font-size="10">Preset setup / GIF branch</text>
+
+        <rect x="476" y="372" width="14" height="10" rx="2" fill="#16191F" stroke="#5E6778" stroke-width="1"/>
+        <text x="498" y="381" fill="#ECEEF2" font-size="10">Export &amp; recovery artifact</text>
+      </svg>

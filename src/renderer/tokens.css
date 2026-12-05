@@ -1,0 +1,130 @@
+/* hallmark: console (graphite) · surface: operate · self-hosted fonts */
+
+@font-face {
+  font-family: "Host Grotesk";
+  src: url("./fonts/HostGrotesk-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Host Grotesk";
+  src: url("./fonts/HostGrotesk-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Host Grotesk";
+  src: url("./fonts/HostGrotesk-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("./fonts/AtkinsonHyperlegibleMono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("./fonts/AtkinsonHyperlegibleMono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("./fonts/AtkinsonHyperlegibleMono-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Graphite ground & stepped surfaces */
+  --color-paper: #0F1115;
+  --color-paper-2: #16191F;
+  --color-paper-3: #090B0E;
+  --color-paper-hover: #1E232C;
+  --color-backdrop: rgba(6, 8, 11, 0.80);
+
+  /* Ink hierarchy */
+  --color-ink: #ECEEF2;
+  --color-ink-2: #C4C9D3;
+  --color-muted: #9BA2B0;
+
+  /* Hairline rules & control boundaries */
+  --color-rule: #2B303B;
+  --color-rule-2: #5E6778;
+
+  /* Operator Amber (primary action & focus) */
+  --color-accent: #E5AF36;
+  --color-accent-hover: #F0BE4F;
+  --color-accent-ink: #181104;
+  --color-accent-soft: #2E2410;
+
+  /* Instrument Cool Blue (active configuration / selected hardware) */
+  --color-cool: #76B2F5;
+  --color-cool-soft: #152538;
+
+  /* Semantic Status & Recording Signal */
+  --color-ok: #57C885;
+  --color-ok-soft: #11261B;
+  --color-bad: #F26457;
+  --color-bad-soft: #2B1413;
+  --color-rec-fill: #B42519;
+  --color-rec-hover: #9E1F14;
+  --color-rec-ink: #F4F6F9;
+
+  --color-focus: #E5AF36;
+  --color-blur-fill: rgba(21, 37, 56, 0.72);
+  --color-rec-ring: rgba(242, 100, 87, 0.25);
+  --color-keycap-bg: rgba(0, 0, 0, 0.22);
+  --color-stage-void: #050608;
+
+  /* Typography */
+  --font-display: "Host Grotesk", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  --font-body: var(--font-display);
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-timecode: 30px;
+  --text-countdown: 64px;
+  --tracking-display: -0.02em;
+
+  /* Spacing rhythm (4px / 8px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii, Rules & Shadows */
+  --radius-panel: 10px;
+  --radius-control: 6px;
+  --radius-chip: 4px;
+  --radius-round: 999px;
+  --rule-hair: 1px;
+  --shadow-panel: none;
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur-med: 200ms;
+}

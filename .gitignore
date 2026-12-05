@@ -1,0 +1,8 @@
+node_modules/
+dist/
+build/bin/
+build/icon.iconset/
+.agents/
+.hallmark/
+*.log
+.DS_Store

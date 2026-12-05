@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="QuickCast: local macOS screen recorder and lightweight editor for engineering captures.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: file: blob:; media-src 'self' file: blob:; connect-src 'none';">
+  <title>QuickCast: Local Screen Recorder</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-mark" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="8" cy="8" r="5.75"/>
+          <circle cx="8" cy="8" r="2.25" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">QuickCast</div>
+        <div class="brand-sub">Local capture instrument</div>
+      </div>
+    </div>
+
+    <nav class="header-actions" aria-label="Primary navigation">
+      <button id="navHomeBtn" class="nav-pill active">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="2" y="3" width="12" height="10" rx="1.5"/>
+          <path d="M5 13V9.5h6V13"/>
+        </svg>
+        <span>Home &amp; Library</span>
+      </button>
+      <button id="navEditorBtn" class="nav-pill hidden">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M2.5 5h11M2.5 11h11M6 3v10M10.5 3v10"/>
+        </svg>
+        <span>Editor</span>
+      </button>
+      <span class="header-divider" aria-hidden="true"></span>
+      <button id="btnSelfTest" class="nav-pill">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M2 8h2l1.5-4 2.5 8 2-5.5L11.5 8H14"/>
+        </svg>
+        <span>Test my setup</span>
+      </button>
+      <button id="btnOpenPermissions" class="nav-pill">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M8 1.75L13 3.8v3.9c0 3.2-2.1 5.6-5 6.55-2.9-.95-5-3.35-5-6.55V3.8L8 1.75z"/>
+          <path d="M5.75 8.1l1.6 1.55 3.1-3.3"/>
+        </svg>
+        <span>Permissions</span>
+      </button>
+      <button id="btnOpenSettings" class="nav-pill">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="8" cy="8" r="2.2"/>
+          <path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1"/>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-shell">
+    <div class="workspace-container">
+      <!-- HOME VIEW -->
+      <section id="homeView">
+        <div id="postRecordBanner" class="status-banner cool hidden">
+          <div class="banner-copy">
+            <strong id="postRecordTitle" class="banner-title">Recording saved</strong>
+            <div id="postRecordSub" class="banner-sub"></div>
+          </div>
+          <div class="row-inline">
+            <button id="postCopyFileBtn" class="btn-primary btn-sm">
+              <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="5" y="5" width="8.5" height="8.5" rx="1.2"/>
+                <path d="M11 5V3.2A1.2 1.2 0 009.8 2H3.2A1.2 1.2 0 002 3.2v6.6A1.2 1.2 0 003.2 11H5"/>
+              </svg>
+              <span>Copy video file</span>
+            </button>
+            <button id="postCopyPathBtn" class="btn-sm">Copy file path</button>
+            <button id="postRevealBtn" class="btn-sm">Reveal in Finder</button>
+            <button id="postEditBtn" class="btn-sm">Open in Editor</button>
+          </div>
+        </div>
+
+        <div id="permWarningBanner" class="status-banner amber hidden">
+          <span id="permWarningText"></span>
+          <button id="permBannerFixBtn" class="btn-sm btn-primary">Open Permissions Panel</button>
+        </div>
+
+        <!-- UNIFIED 3-BAY CAPTURE WORKBENCH -->
+        <div class="capture-workbench">
+          <!-- BAY A: TRANSPORT & TALLY APERTURE -->
+          <div class="workbench-bay transport-bay">
+            <div class="tally-aperture" id="tallyAperture" data-state="idle">
+              <div class="tally-header">
+                <span class="tally-badge">
+                  <span class="tally-led" id="liveStatusDot"></span>
+                  <span id="liveStateLabel">Ready</span>
+                </span>
+                <span class="spec-tags">
+                  <span class="spec-tag">30 fps</span>
+                  <span class="spec-tag">MP4</span>
+                </span>
+              </div>
+              <div class="tally-timecode" id="liveTimerText">00:00</div>
+              <div class="tally-summary" id="activeSummaryText"></div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:var(--space-2);">
+              <button id="bigRecordBtn" class="btn-record-big">
+                <span class="record-btn-left">
+                  <svg id="bigRecordIcon" class="icon icon-lg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <circle cx="8" cy="8" r="5.5"/>
+                    <circle cx="8" cy="8" r="2.4" fill="currentColor" stroke="none"/>
+                  </svg>
+                  <span id="bigRecordLabel">Start recording</span>
+                </span>
+                <span class="kbd-cap">⌘⇧R</span>
+              </button>
+
+              <div id="liveControlsRow" class="live-controls-row hidden">
+                <button id="homePauseBtn" class="btn-sm">Pause (⌘⇧P)</button>
+                <button id="homeMarkerBtn" class="btn-sm">+ Marker (⌘⇧M)</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="caseIdInput">Case or project ID (optional)</label>
+              <input id="caseIdInput" class="mono-readout" type="text" placeholder="ISSUE-4821 or PRJ-104">
+            </div>
+
+            <div class="hotkey-legend">
+              <span class="hotkey-item"><kbd>⌘⇧R</kbd><span>Start / Stop</span></span>
+              <span class="hotkey-item"><kbd>⌘⇧P</kbd><span>Pause</span></span>
+              <span class="hotkey-item"><kbd>⌘⇧M</kbd><span>Marker</span></span>
+            </div>
+          </div>
+
+          <!-- BAY B: SOURCE & QUALITY -->
+          <div class="workbench-bay">
+            <div class="bay-head">
+              <span class="bay-title">Capture source</span>
+              <button id="refreshSourcesBtn" class="btn-sm">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M13.2 8a5.2 5.2 0 11-1.3-3.45"/>
+                  <path d="M13.5 2.4v2.8h-2.8"/>
+                </svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            <div class="bay-controls-row">
+              <div class="segmented" id="captureModeSeg" role="group" aria-label="Capture mode">
+                <button data-mode="screen" class="active">Full Screen</button>
+                <button data-mode="window">App Window</button>
+              </div>
+              <div class="segmented" id="qualitySeg" role="group" aria-label="Video quality">
+                <button data-quality="1080p" class="active">1080p HD</button>
+                <button data-quality="720p">720p Compact</button>
+              </div>
+            </div>
+
+            <div class="field-group" style="flex:1;min-height:0;">
+              <span class="helper-text" id="sourcePickerLabel">Display to record (Main display by default)</span>
+              <div class="sources-well">
+                <div id="sourcesGrid" class="sources-grid"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BAY C: AUDIO, CAMERA & CAPTURE AIDS -->
+          <div class="workbench-bay device-bay">
+            <div class="device-group">
+              <div class="bay-head">
+                <span class="field-label">Microphone</span>
+                <span id="micStatusNote" class="meter-status">Mic On</span>
+              </div>
+              <div class="row-inline">
+                <select id="micSelect" aria-label="Microphone device" style="flex:1;min-width:0;"></select>
+                <button id="micMuteBtn" class="btn-sm">Mute</button>
+              </div>
+              <div class="meter-row">
+                <div class="meter-track"><div id="micMeterFill" class="meter-fill"></div></div>
+              </div>
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-title">Include computer audio</div>
+                  <div id="sysAudioHint" class="helper-text">System / meeting sound</div>
+                </div>
+                <span class="switch">
+                  <input id="computerAudioToggle" type="checkbox">
+                  <span class="switch-slider"></span>
+                </span>
+              </label>
+            </div>
+
+            <div class="device-group">
+              <div class="bay-head">
+                <span class="field-label">Camera bubble</span>
+                <label class="switch" title="Enable camera bubble">
+                  <input id="cameraToggle" type="checkbox" checked>
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+              <select id="cameraSelect" aria-label="Camera device"></select>
+              <div class="row-inline">
+                <div class="segmented" id="bubbleSizeSeg" role="group" aria-label="Bubble size">
+                  <button data-size="S">S</button>
+                  <button data-size="M" class="active">M</button>
+                  <button data-size="L">L</button>
+                </div>
+                <select id="bubbleCornerSelect" aria-label="Bubble corner" style="flex:1;min-width:105px;">
+                  <option value="bottom-right">Bottom Right</option>
+                  <option value="bottom-left">Bottom Left</option>
+                  <option value="top-right">Top Right</option>
+                  <option value="top-left">Top Left</option>
+                </select>
+              </div>
+              <div class="row-inline">
+                <button id="bubbleMirrorBtn" class="btn-sm" style="flex:1;">Mirror: On</button>
+                <button id="bubblePreviewBtn" class="btn-sm" style="flex:1;">Preview</button>
+              </div>
+            </div>
+
+            <div class="device-group">
+              <span class="field-label">Capture aids</span>
+              <div class="aids-grid">
+                <label class="toggle-row aid-toggle">
+                  <span class="toggle-title">3s timer</span>
+                  <span class="switch"><input id="countdownToggle" type="checkbox" checked><span class="switch-slider"></span></span>
+                </label>
+                <label class="toggle-row aid-toggle">
+                  <span class="toggle-title">Click ring</span>
+                  <span class="switch"><input id="clickRingToggle" type="checkbox"><span class="switch-slider"></span></span>
+                </label>
+                <label class="toggle-row aid-toggle">
+                  <span class="toggle-title">Keys</span>
+                  <span class="switch"><input id="keystrokeToggle" type="checkbox"><span class="switch-slider"></span></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRESETS LEDGER STRIP -->
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Recording presets</h2>
+          </div>
+          <div class="row-inline">
+            <input id="customPresetNameInput" type="text" placeholder="New preset name…" style="width:180px;">
+            <button id="saveCustomPresetBtn" class="btn-sm">Save current as preset</button>
+          </div>
+        </div>
+        <div id="presetsGrid" class="presets-strip"></div>
+
+        <!-- RECENT RECORDINGS ARCHIVE -->
+        <div class="section-header">
+          <h2 class="section-title">Recent recordings</h2>
+          <div class="search-field">
+            <svg class="icon search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5"/>
+              <path d="M10.5 10.5L14 14"/>
+            </svg>
+            <input id="librarySearchInput" type="text" placeholder="Search by file name or case ID…">
+          </div>
+        </div>
+        <div id="libraryGrid" class="library-grid"></div>
+        <div id="libraryEmpty" class="empty-viewfinder hidden">
+          <svg class="reticle-mark" width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+            <path d="M2 12V4a2 2 0 012-2h8M32 2h8a2 2 0 012 2v8M42 32v8a2 2 0 01-2 2h-8M12 42H4a2 2 0 01-2-2v-8"/>
+            <circle cx="22" cy="22" r="5"/>
+            <path d="M22 12v4M22 28v4M12 22h4M28 22h4"/>
+          </svg>
+          <div class="empty-title">No recordings in this folder yet</div>
+          <div class="empty-desc">Choose a display or window above and select <strong>Start recording</strong>. Every capture writes directly as a local H.264 MP4.</div>
+          <div class="empty-path" id="emptySaveFolder"></div>
+        </div>
+      </section>
+
+      <!-- EDITOR VIEW -->
+      <section id="editorView" class="hidden">
+        <div class="editor-topbar">
+          <div>
+            <div id="editorTitle" class="editor-title">Recording</div>
+            <div id="editorSubtitle" class="editor-subtitle"></div>
+          </div>
+          <div class="row-inline">
+            <button id="edBackBtn" class="btn-sm">Back to library</button>
+            <button id="edSaveOriginalBtn" class="btn-sm btn-primary">Save (keep original)</button>
+            <button id="edCopyFileBtn" class="btn-sm">Copy video file</button>
+            <button id="edRevealBtn" class="btn-sm">Reveal in Finder</button>
+            <button id="edRenameBtn" class="btn-sm">Rename</button>
+            <button id="edDeleteBtn" class="btn-sm btn-danger-outline">Delete</button>
+          </div>
+        </div>
+
+        <div class="editor-layout">
+          <div>
+            <div class="video-stage">
+              <video id="editorVideo" preload="metadata"></video>
+              <canvas id="blurOverlayCanvas" class="blur-overlay-canvas" aria-label="Blur region overlay"></canvas>
+            </div>
+
+            <div class="timeline-panel">
+              <div class="row-inline" style="justify-content:space-between;">
+                <div class="row-inline">
+                  <button id="edPlayPauseBtn" class="btn-primary btn-sm">Play</button>
+                  <span id="edTimeDisplay" class="time-readout">00:00.0 / 00:00.0</span>
+                  <span id="edKeptDisplay" class="kept-chip">Kept: 0.0s</span>
+                </div>
+                <div class="row-inline">
+                  <button id="edAddMarkerBtn" class="btn-sm">+ Chapter marker</button>
+                  <button id="edResetEditsBtn" class="btn-sm">Reset all edits</button>
+                </div>
+              </div>
+
+              <div id="timelineTrack" class="timeline-track-wrap" title="Click to seek, drag amber handles to trim">
+                <div id="timelineKeptBar" class="timeline-kept-bar"></div>
+                <div id="timelineCutsLayer"></div>
+                <div id="timelineMarkersLayer"></div>
+                <div id="trimStartHandle" class="timeline-handle" title="Trim start"></div>
+                <div id="trimEndHandle" class="timeline-handle" title="Trim end"></div>
+                <div id="timelinePlayhead" class="timeline-playhead"></div>
+              </div>
+
+              <div class="row-inline" style="justify-content:space-between;">
+                <div class="row-inline">
+                  <label class="helper-text">Trim start (s) <input id="trimStartInput" type="number" step="0.1" min="0" style="width:74px;"></label>
+                  <label class="helper-text">Trim end (s) <input id="trimEndInput" type="number" step="0.1" min="0" style="width:74px;"></label>
+                </div>
+                <div class="row-inline">
+                  <label class="helper-text">Cut from (s) <input id="cutStartInput" type="number" step="0.1" min="0" style="width:70px;"></label>
+                  <label class="helper-text">to (s) <input id="cutEndInput" type="number" step="0.1" min="0" style="width:70px;"></label>
+                  <button id="edAddCutBtn" class="btn-sm btn-primary">Cut selection</button>
+                  <button id="edUndoCutBtn" class="btn-sm">Undo last cut</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="editorProgressCard" class="progress-panel hidden">
+              <div class="row-inline" style="justify-content:space-between;margin-bottom:6px;">
+                <strong id="editorProgressLabel">Exporting...</strong>
+                <span id="editorProgressPct" class="mono-readout">0%</span>
+              </div>
+              <div class="progress-track"><div id="editorProgressFill" class="progress-fill"></div></div>
+            </div>
+
+            <div id="editorExportResult" class="status-banner cool hidden" style="margin-top:var(--space-3);">
+              <div class="banner-copy">
+                <strong id="edExportResultTitle" class="banner-title">Export complete</strong>
+                <div id="edExportResultSub" class="banner-sub"></div>
+              </div>
+              <div class="row-inline">
+                <button id="edExportCopyFileBtn" class="btn-primary btn-sm">Copy video file</button>
+                <button id="edExportCopyPathBtn" class="btn-sm">Copy file path</button>
+                <button id="edExportRevealBtn" class="btn-sm">Reveal in Finder</button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="editor-sidebar">
+            <div class="inspector-section">
+              <div class="inspector-title">Cuts &amp; auto-trim pauses</div>
+              <div class="row-inline">
+                <label class="helper-text">Min pause (s)
+                  <input id="silenceThresholdInput" type="number" step="0.1" min="0.4" value="1.5" style="width:64px;">
+                </label>
+                <button id="edAutoTrimBtn" class="btn-sm">Auto-trim pauses</button>
+              </div>
+              <div id="silencePreviewBox" class="hidden" style="display:flex;flex-direction:column;gap:var(--space-2);">
+                <div id="silenceSummary" class="helper-text"></div>
+                <div class="row-inline">
+                  <button id="edApplySilencesBtn" class="btn-sm btn-primary">Apply pauses as cuts</button>
+                  <button id="edDiscardSilencesBtn" class="btn-sm">Discard</button>
+                </div>
+              </div>
+              <div id="cutsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <div class="inspector-section">
+              <div class="bay-head">
+                <div class="inspector-title">Blur regions</div>
+                <button id="edToggleDrawBlurBtn" class="btn-sm">Draw blur region</button>
+              </div>
+              <div id="blurDrawHint" class="info-banner hidden">
+                Drag a rectangle directly over the video preview frame.
+              </div>
+              <div id="blursList" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <div class="inspector-section">
+              <div class="inspector-title">Chapter markers</div>
+              <div id="markersList" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <div class="inspector-section">
+              <div class="inspector-title">Export edited file</div>
+              <div style="display:flex;flex-direction:column;gap:var(--space-2);">
+                <button id="edExportSharePointBtn" class="btn-primary">Export Standard HD MP4 (1080p)</button>
+                <button id="edExportEmailBtn">Export Email MP4 (720p, under 10 MB)</button>
+                <button id="edExportGifBtn">Export Animated GIF (up to 15s)</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- PERMISSIONS MODAL -->
+  <div id="permissionsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="permModalTitle">
+    <div class="modal-card">
+      <h2 id="permModalTitle" class="modal-title">macOS Permissions Check</h2>
+      <p class="modal-lead">
+        QuickCast runs 100% locally on your Mac. Grant the permissions below for full recording features.
+        If Camera or Microphone is missing, screen-only recording still works.
+      </p>
+
+      <div class="ruled-list">
+        <div class="perm-row">
+          <div>
+            <div style="font-weight:600;">Screen Recording <span id="permScreenBadge" class="perm-badge missing">Checking...</span></div>
+            <div class="helper-text" style="margin-top:3px;">
+              Granted in <strong>System Settings / Privacy &amp; Security / Screen Recording</strong>.
+              macOS may require quitting and reopening QuickCast after enabling this toggle.
+            </div>
+          </div>
+          <div class="row-inline">
+            <button id="permScreenRequestBtn" class="btn-sm">Request</button>
+            <button id="permScreenOpenBtn" class="btn-sm btn-primary">Open Settings</button>
+          </div>
+        </div>
+
+        <div class="perm-row">
+          <div>
+            <div style="font-weight:600;">Camera <span id="permCameraBadge" class="perm-badge missing">Checking...</span></div>
+            <div class="helper-text" style="margin-top:3px;">
+              Used for the optional circular webcam bubble. Without it, screen-only recording still works.
+            </div>
+          </div>
+          <div class="row-inline">
+            <button id="permCameraRequestBtn" class="btn-sm">Request</button>
+            <button id="permCameraOpenBtn" class="btn-sm btn-primary">Open Settings</button>
+          </div>
+        </div>
+
+        <div class="perm-row">
+          <div>
+            <div style="font-weight:600;">Microphone <span id="permMicBadge" class="perm-badge missing">Checking...</span></div>
+            <div class="helper-text" style="margin-top:3px;">
+              Used to record voice narration. Without it, silent screen recording still works.
+            </div>
+          </div>
+          <div class="row-inline">
+            <button id="permMicRequestBtn" class="btn-sm">Request</button>
+            <button id="permMicOpenBtn" class="btn-sm btn-primary">Open Settings</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="relaunchBanner" class="info-banner amber hidden">
+        <span>Screen Recording was granted, and macOS requires restarting QuickCast for capture to activate.</span>
+        <button id="relaunchAppBtn" class="btn-sm btn-primary">Relaunch QuickCast</button>
+      </div>
+
+      <div class="row-inline" style="justify-content:flex-end;">
+        <button id="permRefreshBtn">Refresh Status</button>
+        <button id="permContinueBtn" class="btn-primary">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WELCOME MODAL -->
+  <div id="welcomeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
+    <div class="modal-card">
+      <h2 id="welcomeModalTitle" class="modal-title">Welcome to QuickCast for macOS</h2>
+      <p class="modal-lead">
+        Record bug reproductions, demos, and how-to clips locally in three steps:
+      </p>
+      <div class="ruled-list">
+        <div class="perm-row">
+          <div><strong>1. Pick a source or preset:</strong> Choose a display or single window, or click Bug report, Tutorial, or Quick share.</div>
+        </div>
+        <div class="perm-row">
+          <div><strong>2. Start recording:</strong> Use the control bar or ⌘⇧R, ⌘⇧P, and ⌘⇧M while working in any app.</div>
+        </div>
+        <div class="perm-row">
+          <div><strong>3. Trim, blur, and share:</strong> Cut pauses, blur sensitive info, and copy the MP4 straight into Slack, Teams, Mail, or GitHub.</div>
+        </div>
+      </div>
+      <div class="info-banner">
+        <span>Recordings save locally as universal MP4s in: <strong id="welcomeSavePath" class="mono-readout"></strong></span>
+      </div>
+      <div class="row-inline" style="justify-content:flex-end;">
+        <button id="welcomeDoneBtn" class="btn-primary">Start using QuickCast</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-SECOND SELF TEST MODAL -->
+  <div id="selfTestModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="selfTestTitle">
+    <div class="modal-card">
+      <h2 id="selfTestTitle" class="modal-title">Test my setup (3-second mic &amp; camera check)</h2>
+      <p class="modal-lead">
+        Records 3 seconds from your selected microphone and camera and plays it back immediately so you verify audio before a long capture.
+      </p>
+      <video id="selfTestVideo" class="selftest-video" playsinline></video>
+      <div class="meter-row">
+        <span class="helper-text">Live mic level</span>
+        <div class="meter-track"><div id="selfTestMeter" class="meter-fill"></div></div>
+        <span id="selfTestStatus" class="meter-status" style="min-width:140px;">Ready</span>
+      </div>
+      <div class="row-inline" style="justify-content:flex-end;">
+        <button id="selfTestCloseBtn">Close</button>
+        <button id="selfTestRunBtn" class="btn-primary">Run 3-second test</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRASH RECOVERY MODAL -->
+  <div id="recoveryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="recoveryModalTitle">
+    <div class="modal-card">
+      <h2 id="recoveryModalTitle" class="modal-title">Recover unfinished recording?</h2>
+      <p class="modal-lead">
+        QuickCast found an unfinished recording from an unexpected quit or crash. Recover it into a playable MP4 now?
+      </p>
+      <div id="recoveryList" class="ruled-list"></div>
+      <div class="row-inline" style="justify-content:flex-end;">
+        <button id="recoveryDismissBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card">
+      <h2 id="settingsModalTitle" class="modal-title">QuickCast Settings</h2>
+
+      <div class="field-group">
+        <label class="field-label" for="setSaveFolderInput">Recordings save folder</label>
+        <div class="row-inline">
+          <input id="setSaveFolderInput" class="mono-readout" type="text" readonly style="flex:1;">
+          <button id="setPickFolderBtn" class="btn-sm btn-primary">Choose folder...</button>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <div class="field-group">
+          <label class="field-label" for="setDefaultQuality">Default quality</label>
+          <select id="setDefaultQuality">
+            <option value="1080p">1080p (30 fps)</option>
+            <option value="720p">720p (30 fps)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="setBubbleSize">Default camera bubble size</label>
+          <select id="setBubbleSize">
+            <option value="S">Small (S)</option>
+            <option value="M">Medium (M)</option>
+            <option value="L">Large (L)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="setBubbleCorner">Default camera bubble corner</label>
+          <select id="setBubbleCorner">
+            <option value="bottom-right">Bottom Right</option>
+            <option value="bottom-left">Bottom Left</option>
+            <option value="top-right">Top Right</option>
+            <option value="top-left">Top Left</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <span class="field-label">Menu-bar icon</span>
+          <label class="toggle-row">
+            <span class="toggle-title">Minimal Start/Stop icon</span>
+            <span class="switch"><input id="setMenuBarToggle" type="checkbox"><span class="switch-slider"></span></span>
+          </label>
+        </div>
+      </div>
+
+      <label class="toggle-row">
+        <span class="toggle-title">3-second countdown before recording starts</span>
+        <span class="switch"><input id="setCountdownToggle" type="checkbox"><span class="switch-slider"></span></span>
+      </label>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title">Computer audio default</div>
+          <div id="setComputerAudioNote" class="helper-text"></div>
+        </div>
+        <span class="switch"><input id="setComputerAudioToggle" type="checkbox"><span class="switch-slider"></span></span>
+      </label>
+
+      <div class="ruled-list">
+        <div class="perm-row">
+          <div>
+            <div style="font-weight:600;">Global hotkeys</div>
+            <div class="helper-text" style="margin-top:4px;display:flex;gap:14px;flex-wrap:wrap;">
+              <span class="hotkey-item"><kbd>⌘⇧R</kbd><span>Start / Stop</span></span>
+              <span class="hotkey-item"><kbd>⌘⇧P</kbd><span>Pause / Resume</span></span>
+              <span class="hotkey-item"><kbd>⌘⇧M</kbd><span>Chapter marker</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row-inline" style="justify-content:space-between;">
+        <button id="setOpenPermissionsBtn">Check macOS permissions…</button>
+        <button id="setCloseBtn" class="btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBar" class="toast-bar hidden"></div>
+
+  <script src="recorder-engine.js"></script>
+  <script src="editor.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
