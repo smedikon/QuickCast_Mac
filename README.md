@@ -1,4 +1,12 @@
-# QuickCast for macOS — Free, Local Screen & Camera Recorder
+# QuickCast for macOS — Moved to `smedikon/QuickCast`
+
+> **Notice (v1.2.0+):** QuickCast for macOS and QuickCast for Windows have merged into a single unified repository at **[`smedikon/QuickCast`](https://github.com/smedikon/QuickCast)**!  
+> - **Latest Releases & Downloads (v1.2.0+):** https://github.com/smedikon/QuickCast/releases/latest  
+> - **Unified Website & Docs:** https://smedikon.github.io/QuickCast/  
+> - **Homebrew:** `brew upgrade --cask smedikon/tap/quickcast` (now points to `smedikon/QuickCast`)  
+> This repository is archived as read-only for historical `v1.0.x–v1.1.1` reference.
+
+---
 
 > **Looking for Windows?** Check out **[QuickCast for Windows](https://github.com/smedikon/QuickCast)** ([Windows Live Docs](https://smedikon.github.io/QuickCast/)).
 
