@@ -85,7 +85,12 @@
 
         <div id="permWarningBanner" class="status-banner amber hidden">
           <span id="permWarningText"></span>
-          <button id="permBannerFixBtn" class="btn-sm btn-primary">Open Permissions Panel</button>
+          <button id="permBannerFixBtn" class="btn-sm btn-primary">Open permissions</button>
+        </div>
+
+        <div id="audioWarningBanner" class="status-banner amber hidden" role="alert">
+          <span id="audioWarningText"></span>
+          <button id="audioWarningDismissBtn" class="btn-sm" type="button">Dismiss</button>
         </div>
 
         <!-- UNIFIED 3-BAY CAPTURE WORKBENCH -->
@@ -123,6 +128,14 @@
                 <button id="homePauseBtn" class="btn-sm">Pause (⌘⇧P)</button>
                 <button id="homeMarkerBtn" class="btn-sm">+ Marker (⌘⇧M)</button>
               </div>
+
+              <div id="recordingProgressCard" class="progress-panel hidden">
+                <div class="row-inline" style="justify-content:space-between;margin-bottom:6px;">
+                  <strong id="recordingProgressLabel">Saving MP4...</strong>
+                  <span id="recordingProgressPct" class="mono-readout">0%</span>
+                </div>
+                <div class="progress-track"><div id="recordingProgressFill" class="progress-fill"></div></div>
+              </div>
             </div>
 
             <div class="field-group">
@@ -152,8 +165,8 @@
 
             <div class="bay-controls-row">
               <div class="segmented" id="captureModeSeg" role="group" aria-label="Capture mode">
-                <button data-mode="screen" class="active">Full Screen</button>
-                <button data-mode="window">App Window</button>
+                <button data-mode="screen" class="active">Full screen</button>
+                <button data-mode="window">App window</button>
               </div>
               <div class="segmented" id="qualitySeg" role="group" aria-label="Video quality">
                 <button data-quality="1080p" class="active">1080p HD</button>
@@ -211,10 +224,10 @@
                   <button data-size="L">L</button>
                 </div>
                 <select id="bubbleCornerSelect" aria-label="Bubble corner" style="flex:1;min-width:105px;">
-                  <option value="bottom-right">Bottom Right</option>
-                  <option value="bottom-left">Bottom Left</option>
-                  <option value="top-right">Top Right</option>
-                  <option value="top-left">Top Left</option>
+                  <option value="bottom-right">Bottom right</option>
+                  <option value="bottom-left">Bottom left</option>
+                  <option value="top-right">Top right</option>
+                  <option value="top-left">Top left</option>
                 </select>
               </div>
               <div class="row-inline">
@@ -277,6 +290,11 @@
           <div class="empty-desc">Choose a display or window above and select <strong>Start recording</strong>. Every capture writes directly as a local H.264 MP4.</div>
           <div class="empty-path" id="emptySaveFolder"></div>
         </div>
+        <div id="librarySearchEmpty" class="empty-viewfinder hidden">
+          <div class="empty-title">No matching recordings</div>
+          <div class="empty-desc">Try a different file name, case ID, or source title, or clear the search filter.</div>
+          <button id="clearLibrarySearchBtn" class="btn-sm" type="button">Clear search</button>
+        </div>
       </section>
 
       <!-- EDITOR VIEW -->
@@ -320,8 +338,8 @@
                 <div id="timelineKeptBar" class="timeline-kept-bar"></div>
                 <div id="timelineCutsLayer"></div>
                 <div id="timelineMarkersLayer"></div>
-                <div id="trimStartHandle" class="timeline-handle" title="Trim start"></div>
-                <div id="trimEndHandle" class="timeline-handle" title="Trim end"></div>
+                <div id="trimStartHandle" class="timeline-handle" tabindex="0" role="slider" aria-label="Trim start" title="Trim start"></div>
+                <div id="trimEndHandle" class="timeline-handle" tabindex="0" role="slider" aria-label="Trim end" title="Trim end"></div>
                 <div id="timelinePlayhead" class="timeline-playhead"></div>
               </div>
 
@@ -342,7 +360,10 @@
             <div id="editorProgressCard" class="progress-panel hidden">
               <div class="row-inline" style="justify-content:space-between;margin-bottom:6px;">
                 <strong id="editorProgressLabel">Exporting...</strong>
-                <span id="editorProgressPct" class="mono-readout">0%</span>
+                <div class="row-inline">
+                  <span id="editorProgressPct" class="mono-readout">0%</span>
+                  <button id="edCancelExportBtn" class="btn-sm btn-danger-outline" type="button">Cancel</button>
+                </div>
               </div>
               <div class="progress-track"><div id="editorProgressFill" class="progress-fill"></div></div>
             </div>
@@ -398,9 +419,9 @@
             <div class="inspector-section">
               <div class="inspector-title">Export edited file</div>
               <div style="display:flex;flex-direction:column;gap:var(--space-2);">
-                <button id="edExportSharePointBtn" class="btn-primary">Export Standard HD MP4 (1080p)</button>
-                <button id="edExportEmailBtn">Export Email MP4 (720p, under 10 MB)</button>
-                <button id="edExportGifBtn">Export Animated GIF (up to 15s)</button>
+                <button id="edExportSharePointBtn" class="btn-primary">Export standard HD MP4 (1080p)</button>
+                <button id="edExportEmailBtn">Export email MP4 (720p, under 10 MB)</button>
+                <button id="edExportGifBtn">Export animated GIF (up to 15s)</button>
               </div>
             </div>
           </aside>
@@ -412,7 +433,7 @@
   <!-- PERMISSIONS MODAL -->
   <div id="permissionsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="permModalTitle">
     <div class="modal-card">
-      <h2 id="permModalTitle" class="modal-title">macOS Permissions Check</h2>
+      <h2 id="permModalTitle" class="modal-title">macOS permissions check</h2>
       <p class="modal-lead">
         QuickCast runs 100% locally on your Mac. Grant the permissions below for full recording features.
         If Camera or Microphone is missing, screen-only recording still works.
@@ -466,7 +487,7 @@
       </div>
 
       <div class="row-inline" style="justify-content:flex-end;">
-        <button id="permRefreshBtn">Refresh Status</button>
+        <button id="permRefreshBtn">Refresh status</button>
         <button id="permContinueBtn" class="btn-primary">Continue</button>
       </div>
     </div>
@@ -487,7 +508,7 @@
           <div><strong>2. Start recording:</strong> Use the control bar or ⌘⇧R, ⌘⇧P, and ⌘⇧M while working in any app.</div>
         </div>
         <div class="perm-row">
-          <div><strong>3. Trim, blur, and share:</strong> Cut pauses, blur sensitive info, and copy the MP4 straight into Slack, Teams, Mail, or GitHub.</div>
+          <div><strong>3. Trim, blur, and share:</strong> Cut pauses, blur sensitive info, and copy the MP4 straight into chat, email, or issue trackers.</div>
         </div>
       </div>
       <div class="info-banner">
@@ -536,7 +557,7 @@
   <!-- SETTINGS MODAL -->
   <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-card">
-      <h2 id="settingsModalTitle" class="modal-title">QuickCast Settings</h2>
+      <h2 id="settingsModalTitle" class="modal-title">QuickCast settings</h2>
 
       <div class="field-group">
         <label class="field-label" for="setSaveFolderInput">Recordings save folder</label>
@@ -565,10 +586,10 @@
         <div class="field-group">
           <label class="field-label" for="setBubbleCorner">Default camera bubble corner</label>
           <select id="setBubbleCorner">
-            <option value="bottom-right">Bottom Right</option>
-            <option value="bottom-left">Bottom Left</option>
-            <option value="top-right">Top Right</option>
-            <option value="top-left">Top Left</option>
+            <option value="bottom-right">Bottom right</option>
+            <option value="bottom-left">Bottom left</option>
+            <option value="top-right">Top right</option>
+            <option value="top-left">Top left</option>
           </select>
         </div>
         <div class="field-group">
@@ -607,7 +628,11 @@
       </div>
 
       <div class="row-inline" style="justify-content:space-between;">
-        <button id="setOpenPermissionsBtn">Check macOS permissions…</button>
+        <div class="row-inline">
+          <button id="setOpenPermissionsBtn">Check macOS permissions…</button>
+          <button id="setCheckUpdatesBtn" type="button">Check for updates</button>
+          <span id="setUpdateStatus" class="helper-text"></span>
+        </div>
         <button id="setCloseBtn" class="btn-primary">Done</button>
       </div>
     </div>

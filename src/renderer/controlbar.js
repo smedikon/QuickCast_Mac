@@ -20,18 +20,13 @@ window.controlBarApi.onState((state) => {
   recDot.classList.toggle('paused', isPaused);
   pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
 
-  micBtn.textContent = state.micMuted ? 'Mic Muted' : 'Mic On';
+  micBtn.textContent = state.micMuted ? 'Mic muted' : 'Mic on';
   micBtn.classList.toggle('off', Boolean(state.micMuted));
 
-  if (!state.cameraEnabled) {
-    camBtn.classList.add('off');
-    camBtn.textContent = 'No Cam';
-    camBtn.disabled = true;
-  } else {
-    camBtn.disabled = false;
-    camBtn.textContent = state.cameraVisible ? 'Cam On' : 'Cam Hidden';
-    camBtn.classList.toggle('off', !state.cameraVisible);
-  }
+  const camOn = Boolean(state.cameraEnabled && state.cameraVisible);
+  camBtn.disabled = false;
+  camBtn.textContent = camOn ? 'Cam on' : 'Cam off';
+  camBtn.classList.toggle('off', !camOn);
 });
 
 let dragging = false;
