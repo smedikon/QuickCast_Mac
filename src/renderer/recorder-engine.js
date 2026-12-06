@@ -42,8 +42,11 @@
       this.sourceName = '';
       this.cgWindowId = null;
       this.windowBounds = null;
+      this.region = null;
+      this.cropRect = null;
       this.displayBounds = { x: 0, y: 0, width: 1920, height: 1080 };
       this.quality = '1080p';
+      this.fps = 30;
       this.caseId = '';
       this.clickHighlight = false;
       this.keystrokeOverlay = false;
@@ -169,7 +172,7 @@
           mandatory: {
             chromeMediaSource: 'desktop',
             chromeMediaSourceId: sourceId,
-            maxFrameRate: 30
+            maxFrameRate: this.fps || 30
           }
         }
       };
@@ -185,6 +188,9 @@
       this.sourceId = opts.sourceId;
       this.sourceName = opts.sourceName || 'Display';
       this.quality = opts.quality === '720p' ? '720p' : '1080p';
+      this.fps = opts.fps === 60 ? 60 : 30;
+      this.region = this.captureMode === 'region' && opts.region ? opts.region : null;
+      this.cropRect = null;
       this.caseId = opts.caseId || '';
       this.clickHighlight = Boolean(opts.clickHighlight);
       this.keystrokeOverlay = Boolean(opts.keystrokeOverlay);
@@ -224,6 +230,9 @@
       this._setState('countdown');
       await this.api.prepareRecordingUI({
         sourceId: this.sourceId,
+        sourceType: this.captureMode,
+        region: this.region,
+        fps: this.fps,
         status: 'countdown',
         micMuted: this.micMuted,
         cameraEnabled: this.cameraEnabled,
@@ -312,11 +321,31 @@
 
       const rawW = this.screenVideo.videoWidth || 1280;
       const rawH = this.screenVideo.videoHeight || 720;
+      let targetW = rawW;
+      let targetH = rawH;
+
+      if (this.captureMode === 'region' && this.region && this.region.width > 0 && this.region.height > 0) {
+        const db = this.displayBounds || { x: 0, y: 0, width: rawW, height: rawH };
+        const scaleX = rawW / Math.max(1, db.width);
+        const scaleY = rawH / Math.max(1, db.height);
+        const relX = Math.max(0, this.region.x - db.x);
+        const relY = Math.max(0, this.region.y - db.y);
+        const sx = Math.max(0, Math.min(rawW - 16, Math.round(relX * scaleX)));
+        const sy = Math.max(0, Math.min(rawH - 16, Math.round(relY * scaleY)));
+        const sw = Math.max(16, Math.min(rawW - sx, Math.round(this.region.width * scaleX)));
+        const sh = Math.max(16, Math.min(rawH - sy, Math.round(this.region.height * scaleY)));
+        this.cropRect = { sx, sy, sw, sh };
+        targetW = sw;
+        targetH = sh;
+      } else {
+        this.cropRect = null;
+      }
+
       const maxH = this.quality === '720p' ? 720 : 1080;
       const maxW = this.quality === '720p' ? 1280 : 1920;
-      const scale = Math.min(1, maxW / rawW, maxH / rawH);
-      const canvasW = Math.max(320, (Math.round(rawW * scale) & ~1));
-      const canvasH = Math.max(240, (Math.round(rawH * scale) & ~1));
+      const scale = Math.min(1, maxW / targetW, maxH / targetH);
+      const canvasW = Math.max(320, (Math.round(targetW * scale) & ~1));
+      const canvasH = Math.max(240, (Math.round(targetH * scale) & ~1));
 
       this.canvas = document.createElement('canvas');
       this.canvas.width = canvasW;
@@ -370,13 +399,13 @@
       });
       this.sessionId = tempInfo.sessionId;
 
-      // Start unthrottled 30fps compositor worker
+      // Start unthrottled compositor worker at configured fps (30 or 60)
       this.worker = new Worker('timer-worker.js');
       this.worker.onmessage = () => this._drawCompositeFrame();
-      this.worker.postMessage({ cmd: 'start', fps: 30 });
+      this.worker.postMessage({ cmd: 'start', fps: this.fps });
       this._drawCompositeFrame();
 
-      const canvasStream = this.canvas.captureStream(30);
+      const canvasStream = this.canvas.captureStream(this.fps);
       const combinedStream = new MediaStream([
         ...canvasStream.getVideoTracks(),
         ...this.destNode.stream.getAudioTracks()
@@ -468,8 +497,8 @@
       ctx.fillStyle = '#0F1115';
       ctx.fillRect(0, 0, W, H);
 
-      const vw = this.screenVideo.videoWidth || W;
-      const vh = this.screenVideo.videoHeight || H;
+      const vw = this.cropRect ? this.cropRect.sw : (this.screenVideo.videoWidth || W);
+      const vh = this.cropRect ? this.cropRect.sh : (this.screenVideo.videoHeight || H);
       const fit = Math.min(W / vw, H / vh);
       const drawW = vw * fit;
       const drawH = vh * fit;
@@ -477,7 +506,21 @@
       const drawY = (H - drawH) / 2;
 
       if (this.screenVideo.readyState >= 2) {
-        ctx.drawImage(this.screenVideo, drawX, drawY, drawW, drawH);
+        if (this.cropRect) {
+          ctx.drawImage(
+            this.screenVideo,
+            this.cropRect.sx,
+            this.cropRect.sy,
+            this.cropRect.sw,
+            this.cropRect.sh,
+            drawX,
+            drawY,
+            drawW,
+            drawH
+          );
+        } else {
+          ctx.drawImage(this.screenVideo, drawX, drawY, drawW, drawH);
+        }
       }
 
       const now = performance.now();
@@ -486,9 +529,11 @@
       if (this.clickHighlight && this.clickEffects.length > 0) {
         this.clickEffects = this.clickEffects.filter((c) => now - c.startedAt < c.durationMs);
         const refBounds =
-          this.captureMode === 'window' && this.windowBounds && this.windowBounds.width > 0
-            ? this.windowBounds
-            : this.displayBounds;
+          this.captureMode === 'region' && this.region && this.region.width > 0
+            ? this.region
+            : this.captureMode === 'window' && this.windowBounds && this.windowBounds.width > 0
+              ? this.windowBounds
+              : this.displayBounds;
 
         for (const c of this.clickEffects) {
           const relX = (c.x - refBounds.x) / refBounds.width;

@@ -11,6 +11,7 @@
     lastSavedEntry: null,
     micMuted: false,
     bubblePreviewActive: false,
+    selectedRegion: null,
     systemAudioInfo: { nativeLoopbackSupported: false, virtualDevices: [] }
   };
 
@@ -64,6 +65,9 @@
       navEd.classList.remove('hidden');
       navEd.classList.add('active');
     } else {
+      if (!ed.classList.contains('hidden') && typeof editor.confirmDiscardUnsaved === 'function') {
+        if (!editor.confirmDiscardUnsaved()) return;
+      }
       editor.pause();
       ed.classList.add('hidden');
       home.classList.remove('hidden');
@@ -318,18 +322,64 @@
 
   function updateSummaryText() {
     const lu = state.settings.lastUsed;
-    const modeLabel = lu.captureMode === 'window' ? 'Window' : 'Full screen';
+    const modeLabel =
+      lu.captureMode === 'region'
+        ? state.selectedRegion
+          ? `Region (${state.selectedRegion.width}×${state.selectedRegion.height})`
+          : 'Region'
+        : lu.captureMode === 'window'
+          ? 'Window'
+          : 'Full screen';
+    const fpsLabel = `${state.settings.fps === 60 ? 60 : 30} fps`;
     const camLabel = lu.cameraEnabled ? `Cam (${state.settings.bubbleSize})` : 'No cam';
     const micLabel = state.micMuted ? 'Mic muted' : lu.micEnabled ? 'Mic on' : 'Mic off';
-    const parts = [modeLabel, lu.quality, camLabel, micLabel];
+    const parts = [modeLabel, lu.quality, fpsLabel, camLabel, micLabel];
     if (lu.computerAudio) parts.push('Computer audio');
     const el = document.getElementById('activeSummaryText');
     el.innerHTML = parts.map((p) => `<span class="summary-chip">${escapeHtml(p)}</span>`).join('');
   }
 
+  function formatAccelerator(acc) {
+    if (!acc) return '—';
+    return String(acc)
+      .replace(/CommandOrControl\+|CmdOrCtrl\+|Command\+|Cmd\+/gi, '⌘')
+      .replace(/Shift\+/gi, '⇧')
+      .replace(/Alt\+|Option\+/gi, '⌥')
+      .replace(/Control\+|Ctrl\+/gi, '⌃')
+      .replace(/\+/g, '');
+  }
+
+  function syncHotkeyLabels() {
+    const hk = (state.settings && state.settings.hotkeys) || {
+      startStop: 'CommandOrControl+Shift+R',
+      pauseResume: 'CommandOrControl+Shift+P',
+      chapterMarker: 'CommandOrControl+Shift+M'
+    };
+    const startSym = formatAccelerator(hk.startStop);
+    const pauseSym = formatAccelerator(hk.pauseResume);
+    const markerSym = formatAccelerator(hk.chapterMarker);
+
+    const kbdCap = typeof document.querySelector === 'function' ? document.querySelector('#bigRecordBtn .kbd-cap') : null;
+    if (kbdCap) kbdCap.textContent = startSym;
+    const legendItems = document.querySelectorAll('.hotkey-legend .hotkey-item kbd');
+    if (legendItems[0]) legendItems[0].textContent = startSym;
+    if (legendItems[1]) legendItems[1].textContent = pauseSym;
+    if (legendItems[2]) legendItems[2].textContent = markerSym;
+
+    const btnMap = {
+      startStop: document.getElementById('hotkeyStartStopBtn'),
+      pauseResume: document.getElementById('hotkeyPauseResumeBtn'),
+      chapterMarker: document.getElementById('hotkeyChapterMarkerBtn')
+    };
+    if (btnMap.startStop) btnMap.startStop.textContent = startSym;
+    if (btnMap.pauseResume) btnMap.pauseResume.textContent = pauseSym;
+    if (btnMap.chapterMarker) btnMap.chapterMarker.textContent = markerSym;
+  }
+
   function syncHomeControlsFromSettings() {
     const s = state.settings;
     const lu = s.lastUsed;
+    const fps = s.fps === 60 ? 60 : 30;
 
     document.getElementById('caseIdInput').value = lu.caseId || '';
 
@@ -339,6 +389,23 @@
     document.querySelectorAll('#qualitySeg button').forEach((b) => {
       b.classList.toggle('active', b.dataset.quality === lu.quality);
     });
+    document.querySelectorAll('#fpsSeg button').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.fps) === fps);
+    });
+    const specFpsTag = document.getElementById('specFpsTag');
+    if (specFpsTag) specFpsTag.textContent = `${fps} fps`;
+
+    const regionRow = document.getElementById('regionSummaryRow');
+    const regionText = document.getElementById('regionSummaryText');
+    if (regionRow) {
+      regionRow.classList.toggle('hidden', lu.captureMode !== 'region');
+    }
+    if (regionText) {
+      regionText.textContent = state.selectedRegion
+        ? `${state.selectedRegion.width} × ${state.selectedRegion.height}`
+        : 'No region selected';
+    }
+
     document.querySelectorAll('#bubbleSizeSeg button').forEach((b) => {
       b.classList.toggle('active', b.dataset.size === s.bubbleSize);
     });
@@ -351,6 +418,7 @@
     document.getElementById('clickRingToggle').checked = Boolean(lu.clickHighlight);
     document.getElementById('keystrokeToggle').checked = Boolean(lu.keystrokeOverlay);
     document.getElementById('emptySaveFolder').textContent = s.saveFolder;
+    syncHotkeyLabels();
     updateSummaryText();
   }
 
@@ -415,7 +483,11 @@
   }
 
   async function refreshLibrary() {
-    state.library = await api.listLibrary();
+    if (typeof api.syncLibraryFolder === 'function') {
+      state.library = await api.syncLibraryFolder();
+    } else {
+      state.library = await api.listLibrary();
+    }
     renderLibrary();
   }
 
@@ -556,6 +628,14 @@
         return;
       }
 
+      if (lu.captureMode === 'region' && !state.selectedRegion) {
+        const picked = await pickCaptureRegion(chosen.display_id);
+        if (!picked) {
+          showToast('Region selection cancelled.');
+          return;
+        }
+      }
+
       editor.pause();
       document.getElementById('audioWarningBanner').classList.add('hidden');
       stopMicMeter();
@@ -564,8 +644,10 @@
           captureMode: lu.captureMode,
           sourceId: chosen.id,
           sourceName: chosen.name,
-          displayId: chosen.display_id,
+          displayId: (state.selectedRegion && state.selectedRegion.displayId) || chosen.display_id,
+          region: lu.captureMode === 'region' ? state.selectedRegion : null,
           quality: lu.quality,
+          fps: state.settings.fps === 60 ? 60 : 30,
           caseId: document.getElementById('caseIdInput').value.trim(),
           cameraEnabled: Boolean(lu.cameraEnabled) && perms.camera.granted,
           cameraVisible: state.settings.bubbleVisible !== false,
@@ -827,16 +909,33 @@
     modal.classList.remove('hidden');
   }
 
+  async function pickCaptureRegion(displayId) {
+    if (typeof api.selectRegion !== 'function') return null;
+    const targetDisplayId = displayId || (state.displays[0] && state.displays[0].id) || null;
+    const rect = await api.selectRegion(targetDisplayId);
+    if (rect && rect.width >= 16 && rect.height >= 16) {
+      state.selectedRegion = rect;
+      syncHomeControlsFromSettings();
+      return rect;
+    }
+    return null;
+  }
+
   function openSettingsModal() {
     editor.pause();
     const s = state.settings;
     document.getElementById('setSaveFolderInput').value = s.saveFolder;
     document.getElementById('setDefaultQuality').value = s.defaultQuality || '1080p';
+    const encSel = document.getElementById('setEncoderMode');
+    if (encSel) encSel.value = s.encoderMode || 'auto';
     document.getElementById('setBubbleSize').value = s.bubbleSize || 'M';
     document.getElementById('setBubbleCorner').value = s.bubbleCorner || 'bottom-right';
     document.getElementById('setMenuBarToggle').checked = Boolean(s.menuBarIcon);
     document.getElementById('setCountdownToggle').checked = Boolean(s.countdown);
     document.getElementById('setComputerAudioToggle').checked = Boolean(s.computerAudioDefault);
+    const errNote = document.getElementById('hotkeysErrorNote');
+    if (errNote) errNote.classList.add('hidden');
+    syncHotkeyLabels();
     updateSystemAudioHints();
     document.getElementById('settingsModal').classList.remove('hidden');
   }
@@ -862,12 +961,25 @@
     document.getElementById('captureModeSeg').addEventListener('click', async (e) => {
       const btn = e.target.closest('button[data-mode]');
       if (!btn) return;
+      const mode = btn.dataset.mode;
       state.settings = await api.updateSettings({
-        lastUsed: { captureMode: btn.dataset.mode, sourceId: '' }
+        lastUsed: { captureMode: mode, sourceId: '' }
       });
       syncHomeControlsFromSettings();
       await refreshSources();
+      if (mode === 'region') {
+        const chosen = state.sources.find((s) => s.id === state.settings.lastUsed.sourceId) || state.sources[0];
+        await pickCaptureRegion(chosen && chosen.display_id);
+      }
     });
+
+    const selectRegionBtn = document.getElementById('selectRegionBtn');
+    if (selectRegionBtn) {
+      selectRegionBtn.addEventListener('click', async () => {
+        const chosen = state.sources.find((s) => s.id === state.settings.lastUsed.sourceId) || state.sources[0];
+        await pickCaptureRegion(chosen && chosen.display_id);
+      });
+    }
 
     document.getElementById('qualitySeg').addEventListener('click', async (e) => {
       const btn = e.target.closest('button[data-quality]');
@@ -875,6 +987,17 @@
       state.settings = await api.updateSettings({ lastUsed: { quality: btn.dataset.quality } });
       syncHomeControlsFromSettings();
     });
+
+    const fpsSeg = document.getElementById('fpsSeg');
+    if (fpsSeg) {
+      fpsSeg.addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-fps]');
+        if (!btn) return;
+        const fps = Number(btn.dataset.fps) === 60 ? 60 : 30;
+        state.settings = await api.updateSettings({ fps });
+        syncHomeControlsFromSettings();
+      });
+    }
 
     document.getElementById('micSelect').addEventListener('change', async (e) => {
       state.settings = await api.updateSettings({ lastUsed: { micDeviceId: e.target.value } });
@@ -901,16 +1024,19 @@
     });
 
     document.getElementById('cameraToggle').addEventListener('change', async (e) => {
-      state.settings = await api.updateSettings({ lastUsed: { cameraEnabled: e.target.checked } });
+      const enabled = e.target.checked;
+      state.settings = await api.updateSettings({ lastUsed: { cameraEnabled: enabled } });
+      const deviceId = document.getElementById('cameraSelect').value;
       if (recorder.state === 'recording' || recorder.state === 'paused') {
-        await recorder.setCameraEnabled(e.target.checked, {
-          cameraDeviceId: document.getElementById('cameraSelect').value
-        });
-      }
-      if (!e.target.checked && state.bubblePreviewActive) {
-        state.bubblePreviewActive = false;
-        await api.setBubbleStreamActive(false);
-        document.getElementById('bubblePreviewBtn').textContent = 'Preview';
+        await recorder.setCameraEnabled(enabled, { cameraDeviceId: deviceId });
+      } else {
+        state.bubblePreviewActive = enabled;
+        if (typeof api.setBubblePreview === 'function') {
+          await api.setBubblePreview(enabled, { deviceId });
+        } else {
+          await api.setBubbleStreamActive(enabled);
+        }
+        document.getElementById('bubblePreviewBtn').textContent = enabled ? 'Hide Preview' : 'Preview';
       }
       updateSummaryText();
     });
@@ -1078,6 +1204,123 @@
     document.getElementById('setDefaultQuality').addEventListener('change', async (e) => {
       state.settings = await api.updateSettings({ defaultQuality: e.target.value });
     });
+    const setEncoderMode = document.getElementById('setEncoderMode');
+    if (setEncoderMode) {
+      setEncoderMode.addEventListener('change', async (e) => {
+        state.settings = await api.updateSettings({ encoderMode: e.target.value });
+      });
+    }
+
+    // Customizable Global Hotkeys
+    document.querySelectorAll('[data-hotkey-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.hotkeyAction;
+        btn.classList.add('capturing');
+        btn.textContent = 'Press keys…';
+        const errNote = document.getElementById('hotkeysErrorNote');
+        if (errNote) errNote.classList.add('hidden');
+
+        const onKey = async (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (ev.key === 'Escape') {
+            window.removeEventListener('keydown', onKey, true);
+            btn.classList.remove('capturing');
+            syncHotkeyLabels();
+            return;
+          }
+          if (['Meta', 'Shift', 'Control', 'Alt'].includes(ev.key)) return;
+          const mods = [];
+          if (ev.metaKey || ev.ctrlKey) mods.push('CommandOrControl');
+          if (ev.shiftKey) mods.push('Shift');
+          if (ev.altKey) mods.push('Alt');
+          if (mods.length === 0) return;
+
+          const keyName = ev.key.length === 1 ? ev.key.toUpperCase() : ev.key;
+          const accel = `${mods.join('+')}+${keyName}`;
+          window.removeEventListener('keydown', onKey, true);
+          btn.classList.remove('capturing');
+
+          if (typeof api.updateHotkeys === 'function') {
+            const next = { ...(state.settings.hotkeys || {}), [action]: accel };
+            const res = await api.updateHotkeys(next);
+            if (res && res.ok) {
+              state.settings.hotkeys = res.hotkeys;
+              syncHotkeyLabels();
+              showToast('Global hotkey updated.');
+            } else {
+              syncHotkeyLabels();
+              if (errNote) {
+                errNote.textContent = (res && res.error) || 'Could not register hotkey (conflict with system shortcut).';
+                errNote.classList.remove('hidden');
+              }
+            }
+          }
+        };
+        window.addEventListener('keydown', onKey, true);
+      });
+    });
+
+    const resetHotkeysBtn = document.getElementById('resetHotkeysBtn');
+    if (resetHotkeysBtn) {
+      resetHotkeysBtn.addEventListener('click', async () => {
+        if (typeof api.resetHotkeys === 'function') {
+          const res = await api.resetHotkeys();
+          if (res && res.hotkeys) {
+            state.settings.hotkeys = res.hotkeys;
+            syncHotkeyLabels();
+            const errNote = document.getElementById('hotkeysErrorNote');
+            if (errNote) errNote.classList.add('hidden');
+            showToast('Global hotkeys reset to defaults.');
+          }
+        }
+      });
+    }
+
+    // Import MP4 + Drag-and-Drop MP4 into Library & Editor
+    async function handleImportPaths(paths, openFirstInEditor = false) {
+      if (!paths || paths.length === 0 || typeof api.importFiles !== 'function') return;
+      const imported = await api.importFiles(paths);
+      await refreshLibrary();
+      if (imported && imported.length > 0) {
+        showToast(`Imported ${imported.length} MP4 ${imported.length === 1 ? 'file' : 'files'}.`);
+        if (openFirstInEditor) {
+          openInEditor(imported[0]);
+        }
+      }
+    }
+
+    const importBtn = document.getElementById('libraryImportBtn');
+    if (importBtn) {
+      importBtn.addEventListener('click', async () => {
+        if (typeof api.pickImportFiles !== 'function') return;
+        const paths = await api.pickImportFiles();
+        await handleImportPaths(paths, false);
+      });
+    }
+
+    [
+      { el: document.getElementById('homeView'), openInEd: false },
+      { el: document.getElementById('editorView'), openInEd: true }
+    ].forEach(({ el, openInEd }) => {
+      if (!el) return;
+      el.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        el.classList.add('drop-target-active');
+      });
+      el.addEventListener('dragleave', () => {
+        el.classList.remove('drop-target-active');
+      });
+      el.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        el.classList.remove('drop-target-active');
+        const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+        const mp4Paths = files
+          .map((f) => f.path)
+          .filter((p) => p && p.toLowerCase().endsWith('.mp4'));
+        await handleImportPaths(mp4Paths, openInEd);
+      });
+    });
     document.getElementById('setBubbleSize').addEventListener('change', async (e) => {
       state.settings = await api.updateSettings({ bubbleSize: e.target.value });
       syncHomeControlsFromSettings();
@@ -1186,6 +1429,20 @@
     }
 
     await checkRecovery();
+
+    if (
+      state.settings.lastUsed &&
+      state.settings.lastUsed.cameraEnabled &&
+      boot.permissions.camera.granted &&
+      typeof api.setBubblePreview === 'function'
+    ) {
+      state.bubblePreviewActive = true;
+      await api.setBubblePreview(true, {
+        deviceId: document.getElementById('cameraSelect').value
+      });
+      const prevBtn = document.getElementById('bubblePreviewBtn');
+      if (prevBtn) prevBtn.textContent = 'Hide Preview';
+    }
   }
 
   window.addEventListener('DOMContentLoaded', init);
