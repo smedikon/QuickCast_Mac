@@ -104,7 +104,7 @@
                   <span id="liveStateLabel">Ready</span>
                 </span>
                 <span class="spec-tags">
-                  <span class="spec-tag">30 fps</span>
+                  <span id="specFpsTag" class="spec-tag">30 fps</span>
                   <span class="spec-tag">MP4</span>
                 </span>
               </div>
@@ -167,11 +167,21 @@
               <div class="segmented" id="captureModeSeg" role="group" aria-label="Capture mode">
                 <button data-mode="screen" class="active">Full screen</button>
                 <button data-mode="window">App window</button>
+                <button data-mode="region">Region</button>
               </div>
               <div class="segmented" id="qualitySeg" role="group" aria-label="Video quality">
                 <button data-quality="1080p" class="active">1080p HD</button>
                 <button data-quality="720p">720p Compact</button>
               </div>
+              <div class="segmented" id="fpsSeg" role="group" aria-label="Frame rate">
+                <button data-fps="30" class="active">30 fps</button>
+                <button data-fps="60">60 fps</button>
+              </div>
+            </div>
+
+            <div id="regionSummaryRow" class="row-inline hidden" style="justify-content:space-between;">
+              <span id="regionSummaryText" class="helper-text mono-readout">No region selected</span>
+              <button id="selectRegionBtn" class="btn-sm" type="button">Select region</button>
             </div>
 
             <div class="field-group" style="flex:1;min-height:0;">
@@ -271,12 +281,15 @@
         <!-- RECENT RECORDINGS ARCHIVE -->
         <div class="section-header">
           <h2 class="section-title">Recent recordings</h2>
-          <div class="search-field">
-            <svg class="icon search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.5"/>
-              <path d="M10.5 10.5L14 14"/>
-            </svg>
-            <input id="librarySearchInput" type="text" placeholder="Search by file name or case ID…">
+          <div class="row-inline">
+            <button id="libraryImportBtn" class="btn-sm" type="button">Import MP4</button>
+            <div class="search-field">
+              <svg class="icon search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5"/>
+                <path d="M10.5 10.5L14 14"/>
+              </svg>
+              <input id="librarySearchInput" type="text" placeholder="Search by file name or case ID…">
+            </div>
           </div>
         </div>
         <div id="libraryGrid" class="library-grid"></div>
@@ -335,12 +348,14 @@
               </div>
 
               <div id="timelineTrack" class="timeline-track-wrap" title="Click to seek, drag amber handles to trim">
+                <canvas id="timelineWaveformCanvas" class="timeline-waveform-canvas" aria-hidden="true"></canvas>
                 <div id="timelineKeptBar" class="timeline-kept-bar"></div>
                 <div id="timelineCutsLayer"></div>
                 <div id="timelineMarkersLayer"></div>
                 <div id="trimStartHandle" class="timeline-handle" tabindex="0" role="slider" aria-label="Trim start" title="Trim start"></div>
                 <div id="trimEndHandle" class="timeline-handle" tabindex="0" role="slider" aria-label="Trim end" title="Trim end"></div>
                 <div id="timelinePlayhead" class="timeline-playhead"></div>
+                <div id="timelineHoverTooltip" class="timeline-hover-tooltip hidden">00:00.0</div>
               </div>
 
               <div class="row-inline" style="justify-content:space-between;">
@@ -571,8 +586,15 @@
         <div class="field-group">
           <label class="field-label" for="setDefaultQuality">Default quality</label>
           <select id="setDefaultQuality">
-            <option value="1080p">1080p (30 fps)</option>
-            <option value="720p">720p (30 fps)</option>
+            <option value="1080p">1080p HD</option>
+            <option value="720p">720p Compact</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="setEncoderMode">Video encoder</label>
+          <select id="setEncoderMode">
+            <option value="auto">Auto (VideoToolbox)</option>
+            <option value="cpu">CPU (libx264)</option>
           </select>
         </div>
         <div class="field-group">
@@ -615,15 +637,26 @@
       </label>
 
       <div class="ruled-list">
-        <div class="perm-row">
-          <div>
+        <div class="perm-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+          <div class="row-inline" style="justify-content:space-between;">
             <div style="font-weight:600;">Global hotkeys</div>
-            <div class="helper-text" style="margin-top:4px;display:flex;gap:14px;flex-wrap:wrap;">
-              <span class="hotkey-item"><kbd>⌘⇧R</kbd><span>Start / Stop</span></span>
-              <span class="hotkey-item"><kbd>⌘⇧P</kbd><span>Pause / Resume</span></span>
-              <span class="hotkey-item"><kbd>⌘⇧M</kbd><span>Chapter marker</span></span>
+            <button id="resetHotkeysBtn" class="btn-sm" type="button">Reset Defaults</button>
+          </div>
+          <div class="hotkey-capture-grid">
+            <div class="hotkey-capture-row">
+              <span class="helper-text">Start / Stop</span>
+              <button type="button" class="btn-sm hotkey-pill-btn" data-hotkey-action="startStop" id="hotkeyStartStopBtn">⌘⇧R</button>
+            </div>
+            <div class="hotkey-capture-row">
+              <span class="helper-text">Pause / Resume</span>
+              <button type="button" class="btn-sm hotkey-pill-btn" data-hotkey-action="pauseResume" id="hotkeyPauseResumeBtn">⌘⇧P</button>
+            </div>
+            <div class="hotkey-capture-row">
+              <span class="helper-text">Chapter marker</span>
+              <button type="button" class="btn-sm hotkey-pill-btn" data-hotkey-action="chapterMarker" id="hotkeyChapterMarkerBtn">⌘⇧M</button>
             </div>
           </div>
+          <div id="hotkeysErrorNote" class="helper-text hidden"></div>
         </div>
       </div>
 

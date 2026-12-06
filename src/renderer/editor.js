@@ -18,6 +18,9 @@
       this.dragMode = null; // 'trimStart' | 'trimEnd' | 'seek'
       this.blurStartPt = null;
       this.blurDraftRect = null;
+      this.blurEditState = null;
+      this.waveformPeaks = [];
+      this.hasExportedCurrentEdits = false;
       this.lastExported = null;
       this._pendingRestore = null;
 
@@ -37,6 +40,9 @@
       this.keptDisplay = document.getElementById('edKeptDisplay');
 
       this.trackEl = document.getElementById('timelineTrack');
+      this.waveformCanvas = document.getElementById('timelineWaveformCanvas');
+      this.waveformCtx = this.waveformCanvas && this.waveformCanvas.getContext ? this.waveformCanvas.getContext('2d') : null;
+      this.hoverTooltipEl = document.getElementById('timelineHoverTooltip');
       this.keptBarEl = document.getElementById('timelineKeptBar');
       this.cutsLayerEl = document.getElementById('timelineCutsLayer');
       this.markersLayerEl = document.getElementById('timelineMarkersLayer');
@@ -127,6 +133,18 @@
       this.trackEl.addEventListener('mousedown', (e) => {
         this.dragMode = 'seek';
         this._handleTimelinePointer(e);
+      });
+      this.trackEl.addEventListener('mousemove', (e) => {
+        if (!this.hoverTooltipEl || !this.duration) return;
+        const rect = this.trackEl.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+        const sec = ratio * this.duration;
+        this.hoverTooltipEl.textContent = `${sec.toFixed(1)}s`;
+        this.hoverTooltipEl.style.left = `${(ratio * 100).toFixed(2)}%`;
+        this.hoverTooltipEl.classList.remove('hidden');
+      });
+      this.trackEl.addEventListener('mouseleave', () => {
+        if (this.hoverTooltipEl) this.hoverTooltipEl.classList.add('hidden');
       });
       window.addEventListener('mousemove', (e) => {
         if (this.dragMode) {
@@ -247,26 +265,82 @@
       });
 
       this.blurCanvas.addEventListener('mousedown', (e) => {
-        if (!this.isDrawingBlur) return;
         const pt = this._getNormalizedVideoPoint(e);
         if (!pt) return;
-        this.blurStartPt = pt;
-        this.blurDraftRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+        if (this.isDrawingBlur) {
+          this.blurStartPt = pt;
+          this.blurDraftRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+          return;
+        }
+        const hit = this._hitTestBlur(pt);
+        if (hit) {
+          const b = this.blurs[hit.index];
+          this.blurEditState = {
+            index: hit.index,
+            mode: hit.mode,
+            startPt: pt,
+            orig: { x: b.x, y: b.y, w: b.w, h: b.h }
+          };
+        }
       });
 
-      window.addEventListener('mousemove', (e) => {
-        if (!this.isDrawingBlur || !this.blurStartPt) return;
-        const pt = this._getNormalizedVideoPoint(e);
-        if (!pt) return;
-        const x = Math.min(this.blurStartPt.x, pt.x);
-        const y = Math.min(this.blurStartPt.y, pt.y);
-        const w = Math.abs(pt.x - this.blurStartPt.x);
-        const h = Math.abs(pt.y - this.blurStartPt.y);
-        this.blurDraftRect = { x, y, w, h };
-        this._renderBlurOverlay();
-      });
+      const handleBlurMove = (e) => {
+        if (this.isDrawingBlur && this.blurStartPt) {
+          const pt = this._getNormalizedVideoPoint(e);
+          if (!pt) return;
+          const x = Math.min(this.blurStartPt.x, pt.x);
+          const y = Math.min(this.blurStartPt.y, pt.y);
+          const w = Math.abs(pt.x - this.blurStartPt.x);
+          const h = Math.abs(pt.y - this.blurStartPt.y);
+          this.blurDraftRect = { x, y, w, h };
+          this._renderBlurOverlay();
+          return;
+        }
+        if (this.blurEditState) {
+          const pt = this._getNormalizedVideoPoint(e);
+          if (!pt) return;
+          const { index, mode, startPt, orig } = this.blurEditState;
+          const b = this.blurs[index];
+          if (!b) return;
+          const dx = pt.x - startPt.x;
+          const dy = pt.y - startPt.y;
+          const minSize = 0.03;
 
-      window.addEventListener('mouseup', () => {
+          if (mode === 'move') {
+            b.x = Number(Math.max(0, Math.min(1 - orig.w, orig.x + dx)).toFixed(4));
+            b.y = Number(Math.max(0, Math.min(1 - orig.h, orig.y + dy)).toFixed(4));
+          } else {
+            let nx = orig.x;
+            let ny = orig.y;
+            let nw = orig.w;
+            let nh = orig.h;
+            if (mode.includes('e')) nw = Math.max(minSize, Math.min(1 - nx, orig.w + dx));
+            if (mode.includes('s')) nh = Math.max(minSize, Math.min(1 - ny, orig.h + dy));
+            if (mode.includes('w')) {
+              const right = orig.x + orig.w;
+              nx = Math.max(0, Math.min(right - minSize, orig.x + dx));
+              nw = right - nx;
+            }
+            if (mode.includes('n')) {
+              const bottom = orig.y + orig.h;
+              ny = Math.max(0, Math.min(bottom - minSize, orig.y + dy));
+              nh = bottom - ny;
+            }
+            b.x = Number(nx.toFixed(4));
+            b.y = Number(ny.toFixed(4));
+            b.w = Number(nw.toFixed(4));
+            b.h = Number(nh.toFixed(4));
+          }
+          this.exportedSinceEdit = false;
+          this._renderBlurOverlay();
+        }
+      };
+
+      const handleBlurUp = () => {
+        if (this.blurEditState) {
+          this.blurEditState = null;
+          this._renderBlurs();
+        }
         if (!this.isDrawingBlur || !this.blurStartPt) return;
         const draft = this.blurDraftRect;
         this.blurStartPt = null;
@@ -284,11 +358,17 @@
             start,
             end: Math.max(start + 0.5, end)
           });
+          this.exportedSinceEdit = false;
           this._exitBlurDrawMode();
           this._renderBlurs();
         }
         this._renderBlurOverlay();
-      });
+      };
+
+      this.blurCanvas.addEventListener('mousemove', handleBlurMove);
+      this.blurCanvas.addEventListener('mouseup', handleBlurUp);
+      window.addEventListener('mousemove', handleBlurMove);
+      window.addEventListener('mouseup', handleBlurUp);
 
       // Chapter markers
       document.getElementById('edAddMarkerBtn').addEventListener('click', async () => {
@@ -493,6 +573,8 @@
       this.trimEnd = this.duration;
       this.cuts = [];
       this.blurs = [];
+      this.waveformPeaks = [];
+      this.hasExportedCurrentEdits = false;
       this.chapters = Array.isArray(entry.chapters) ? [...entry.chapters] : [];
       if (probed && probed.chapters && probed.chapters.length > 0 && this.chapters.length === 0) {
         this.chapters = probed.chapters;
@@ -512,6 +594,75 @@
       this._renderBlurs();
       this._renderMarkers();
       this._renderTimeline();
+      this._loadWaveform(entry.filePath);
+    }
+
+    hasUnsavedEdits() {
+      if (!this.recording || this.hasExportedCurrentEdits) return false;
+      const trimmed = this.trimStart > 0.05 || (this.duration > 0 && this.trimEnd < this.duration - 0.05);
+      return trimmed || this.cuts.length > 0 || this.blurs.length > 0;
+    }
+
+    confirmDiscardUnsaved() {
+      if (!this.hasUnsavedEdits()) return true;
+      return window.confirm('You have unexported trims, cuts, or blur regions. Leave the editor and discard these edits?');
+    }
+
+    async _loadWaveform(filePath) {
+      if (!this.api || typeof this.api.getWaveform !== 'function' || !filePath) return;
+      try {
+        const res = await this.api.getWaveform(filePath, 160);
+        this.waveformPeaks = Array.isArray(res) ? res : (res && Array.isArray(res.peaks) ? res.peaks : []);
+        this._renderWaveform();
+      } catch {
+        this.waveformPeaks = [];
+      }
+    }
+
+    _renderWaveform() {
+      if (!this.waveformCanvas || !this.waveformCtx) return;
+      const w = this.waveformCanvas.clientWidth || 800;
+      const h = this.waveformCanvas.clientHeight || 40;
+      this.waveformCanvas.width = w;
+      this.waveformCanvas.height = h;
+      const ctx = this.waveformCtx;
+      ctx.clearRect(0, 0, w, h);
+      if (!this.waveformPeaks || this.waveformPeaks.length === 0) return;
+
+      const rootStyles = getComputedStyle(document.documentElement);
+      ctx.fillStyle = rootStyles.getPropertyValue('--color-cool').trim() || 'rgb(104, 181, 250)';
+      const barW = Math.max(1, w / this.waveformPeaks.length);
+      for (let i = 0; i < this.waveformPeaks.length; i += 1) {
+        const peak = Math.max(0.05, Math.min(1, Number(this.waveformPeaks[i]) || 0));
+        const bh = Math.max(2, peak * (h - 6));
+        const x = i * barW;
+        const y = (h - bh) / 2;
+        ctx.fillRect(x, y, Math.max(1, barW - 1), bh);
+      }
+    }
+
+    _hitTestBlur(pt) {
+      const t = this.video.currentTime || 0;
+      const handleRadius = 0.035;
+      for (let i = this.blurs.length - 1; i >= 0; i -= 1) {
+        const b = this.blurs[i];
+        if (t < b.start || t > b.end) continue;
+        const corners = [
+          { mode: 'nw', cx: b.x, cy: b.y },
+          { mode: 'ne', cx: b.x + b.w, cy: b.y },
+          { mode: 'sw', cx: b.x, cy: b.y + b.h },
+          { mode: 'se', cx: b.x + b.w, cy: b.y + b.h }
+        ];
+        for (const c of corners) {
+          if (Math.abs(pt.x - c.cx) <= handleRadius && Math.abs(pt.y - c.cy) <= handleRadius) {
+            return { index: i, mode: c.mode };
+          }
+        }
+        if (pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h) {
+          return { index: i, mode: 'move' };
+        }
+      }
+      return null;
     }
 
     togglePlay() {
@@ -783,6 +934,13 @@
           ctx.lineWidth = 2;
           ctx.setLineDash([5, 3]);
           ctx.strokeRect(rx, ry, rw, rh);
+          ctx.setLineDash([]);
+          ctx.fillStyle = accentStroke;
+          const hs = 6;
+          ctx.fillRect(rx - hs / 2, ry - hs / 2, hs, hs);
+          ctx.fillRect(rx + rw - hs / 2, ry - hs / 2, hs, hs);
+          ctx.fillRect(rx - hs / 2, ry + rh - hs / 2, hs, hs);
+          ctx.fillRect(rx + rw - hs / 2, ry + rh - hs / 2, hs, hs);
           ctx.restore();
         }
       }
@@ -867,6 +1025,7 @@
         }
         const fileName = res.outputPath.split('/').pop();
         this.lastExported = { filePath: res.outputPath, fileName };
+        this.hasExportedCurrentEdits = true;
         this.exportResultTitle.textContent = `GIF exported: ${fileName}`;
         const kb = (res.sizeBytes / 1024).toFixed(0);
         this.exportResultSub.textContent = `${res.durationSec.toFixed(1)}s / ${kb} KB`;

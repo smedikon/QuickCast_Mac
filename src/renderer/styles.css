@@ -1512,3 +1512,65 @@ button:disabled {
     animation-duration: 0ms !important;
   }
 }
+
+/* v1.1.0 additions */
+.timeline-waveform-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.timeline-hover-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  background: var(--color-paper-3);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-chip);
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 6;
+}
+
+.hotkey-capture-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.hotkey-capture-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  background: var(--color-paper-3);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  padding: 6px 8px;
+}
+
+.hotkey-pill-btn {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  min-width: 72px;
+  justify-content: center;
+}
+
+.hotkey-pill-btn.capturing {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.drop-target-active {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: -4px;
+}
