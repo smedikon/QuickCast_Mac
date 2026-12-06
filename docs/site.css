@@ -53,6 +53,7 @@
   --color-paper: #0F1115;
   --color-paper-2: #16191F;
   --color-paper-3: #090B0E;
+  --color-scrim: rgba(9, 11, 14, 0.92);
   --color-paper-hover: #1E232C;
   --color-ink: #ECEEF2;
   --color-ink-2: #C4C9D3;
@@ -543,11 +544,17 @@ button:disabled {
 }
 
 .hero-workbench {
-  display: grid;
-  grid-template-columns: minmax(0, 4.6fr) minmax(0, 7.4fr);
-  gap: var(--space-8);
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
   padding-bottom: var(--space-8);
+}
+
+.hero-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: var(--space-6);
+  align-items: end;
 }
 
 .hero-copy {
@@ -778,6 +785,12 @@ button:disabled {
   padding: var(--space-2);
 }
 
+.stage-viewport.is-compact-shot {
+  aspect-ratio: auto;
+  min-height: 220px;
+  padding: var(--space-8) var(--space-4);
+}
+
 .stage-viewport img {
   max-width: 100%;
   max-height: 100%;
@@ -785,6 +798,81 @@ button:disabled {
   height: auto;
   object-fit: contain;
   display: block;
+  cursor: zoom-in;
+}
+
+.stage-viewport.is-compact-shot img {
+  max-width: min(100%, 660px);
+}
+
+.diagram-frame img {
+  cursor: zoom-in;
+}
+
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background-color: var(--color-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+}
+
+.lightbox-backdrop.hidden {
+  display: none;
+}
+
+.lightbox-dialog {
+  width: min(1320px, 100%);
+  max-height: 94vh;
+  background-color: var(--color-paper-2);
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-paper-3);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.lightbox-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.lightbox-body {
+  padding: var(--space-3);
+  background-color: var(--color-paper-3);
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox-img {
+  max-width: 100%;
+  max-height: calc(94vh - 110px);
+  width: auto;
+  height: auto;
+  display: block;
+}
+
+.lightbox-caption {
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-rule);
+  font-size: 13px;
+  color: var(--color-ink-2);
 }
 
 .stage-footer-bar {
@@ -1177,6 +1265,11 @@ kbd {
   .hero-workbench {
     gap: var(--space-4);
     padding-bottom: var(--space-6);
+  }
+
+  .hero-top-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
   }
 
   .install-cmd {

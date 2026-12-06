@@ -35,13 +35,26 @@ No accounts, no cloud uploads, no telemetry, and zero network calls — everythi
 
 ## Visual Overview
 
-| Main Capture Workbench (Idle) | Live Recording State |
-| :---: | :---: |
-| ![QuickCast Main Window](docs/screenshots/main-window-idle.png) | ![QuickCast Recording State](docs/screenshots/main-window-recording.png) |
+**Main Capture Workbench**
 
-| Non-Destructive Editor (Waveform, Trim, Cuts & Blur) | Floating Control Bar |
-| :---: | :---: |
-| ![QuickCast Editor View](docs/screenshots/editor-view.png) | ![QuickCast Floating Control Bar](docs/screenshots/floating-controlbar.png) |
+![QuickCast Main Window](docs/screenshots/main-window-idle.png)
+
+<details>
+<summary>View more screenshots (Live Recording, Editor, Floating Control Bar, Permissions, Settings)</summary>
+
+**Live Recording State**
+![QuickCast Recording State](docs/screenshots/main-window-recording.png)
+
+**Non-Destructive Editor (Waveform, Trim, Cuts &amp; Blur)**
+![QuickCast Editor View](docs/screenshots/editor-view.png)
+
+**Capture-Excluded Floating Control Bar**
+![QuickCast Floating Control Bar](docs/screenshots/floating-controlbar.png)
+
+**Settings &amp; Global Hotkeys**
+![QuickCast Settings Panel](docs/screenshots/settings-modal.png)
+
+</details>
 
 ### Local Architecture
 

@@ -132,23 +132,25 @@
 
     <main id="main" class="container">
       <section id="top" class="hero-workbench" aria-label="Product overview and preview">
-        <div class="hero-copy">
-          <span class="hero-badge">v1.1.1 Universal (Apple silicon + Intel)</span>
-          <h1 class="hero-title">Local Mac screen and camera recorder.</h1>
-          <p class="hero-lead">
-            Record full displays, windows, or custom regions at 30 or 60 fps with live camera preview, on-screen annotations, and a built-in MP4 and GIF editor.
-          </p>
+        <div class="hero-top-grid">
+          <div class="hero-copy">
+            <span class="hero-badge">v1.1.1 Universal (Apple silicon + Intel)</span>
+            <h1 class="hero-title">Local Mac screen and camera recorder.</h1>
+            <p class="hero-lead">
+              Record full displays, windows, or custom regions at 30 or 60 fps with live camera preview, on-screen annotations, and a built-in MP4 and GIF editor.
+            </p>
 
-          <div class="hero-cta-row">
-            <a class="btn btn-primary" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.dmg">Download .dmg</a>
-            <a class="btn" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.zip">Download .zip</a>
-            <a class="btn" href="https://github.com/smedikon/QuickCast_Mac">View Source</a>
-          </div>
+            <div class="hero-cta-row">
+              <a class="btn btn-primary" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.dmg">Download .dmg</a>
+              <a class="btn" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.zip">Download .zip</a>
+              <a class="btn" href="https://github.com/smedikon/QuickCast_Mac">View Source</a>
+            </div>
 
-          <div class="hero-meta-note">
-            <span>macOS 13+</span>
-            <span>60 fps + VideoToolbox</span>
-            <span>MIT License</span>
+            <div class="hero-meta-note">
+              <span>macOS 13+</span>
+              <span>60 fps + VideoToolbox</span>
+              <span>MIT License</span>
+            </div>
           </div>
 
           <div class="install-console" aria-label="Quick terminal install">
@@ -178,9 +180,10 @@
               <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="hud">Floating Bar</button>
               <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="permissions">Permissions</button>
               <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="settings">Settings</button>
+              <button id="stageExpandBtn" class="btn btn-compact" type="button">Expand 1:1</button>
             </div>
           </div>
-          <div class="stage-viewport">
+          <div id="stageViewport" class="stage-viewport">
             <img id="stageImg" src="./screenshots/main-window-idle.png" width="1280" height="960" alt="QuickCast main workbench showing capture source selector, frame rate controls, and recent recordings library">
           </div>
           <div class="stage-footer-bar">
@@ -434,6 +437,19 @@ Chapters:
     </main>
   </div>
 
+  <div id="shotLightbox" class="lightbox-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <span id="lightboxTitle" class="lightbox-title">Full-size preview</span>
+        <button id="lightboxCloseBtn" class="btn btn-compact" type="button">Close (Esc)</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" class="lightbox-img" src="./screenshots/main-window-idle.png" alt="Expanded full-resolution screenshot">
+      </div>
+      <div id="lightboxCaption" class="lightbox-caption"></div>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <div class="footer-top">
       <div class="brand">
@@ -603,11 +619,59 @@ Chapters:
       });
 
       const stageImg = document.getElementById('stageImg');
+      const stageViewport = document.getElementById('stageViewport');
       const stageChip = document.getElementById('stageChip');
       const stageTime = document.getElementById('stageTime');
       const stageCaption = document.getElementById('stageCaption');
       const stageTabs = Array.from(document.querySelectorAll('.stage-tabs .stage-tab'));
+      const stageExpandBtn = document.getElementById('stageExpandBtn');
+      const lightbox = document.getElementById('shotLightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxTitle = document.getElementById('lightboxTitle');
+      const lightboxCaption = document.getElementById('lightboxCaption');
+      const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');
       let liveTicker = null;
+
+      function openLightbox(src, alt, title, caption) {
+        if (!lightbox) return;
+        lightboxImg.src = src;
+        lightboxImg.alt = alt || title || 'Expanded preview';
+        lightboxTitle.textContent = title || 'Full-size preview';
+        lightboxCaption.textContent = caption || '';
+        lightbox.classList.remove('hidden');
+      }
+
+      function closeLightbox() {
+        if (lightbox) lightbox.classList.add('hidden');
+      }
+
+      if (stageImg) {
+        stageImg.addEventListener('click', () => {
+          openLightbox(stageImg.src, stageImg.alt, stageChip.textContent, stageCaption.textContent);
+        });
+      }
+      if (stageExpandBtn) {
+        stageExpandBtn.addEventListener('click', () => {
+          openLightbox(stageImg.src, stageImg.alt, stageChip.textContent, stageCaption.textContent);
+        });
+      }
+      document.querySelectorAll('.diagram-frame img').forEach((img) => {
+        img.addEventListener('click', () => {
+          const cap = img.closest('figure')?.querySelector('figcaption')?.textContent || '';
+          openLightbox(img.src, img.alt, 'Architecture & Workflow Diagram', cap);
+        });
+      });
+      if (lightboxCloseBtn) lightboxCloseBtn.addEventListener('click', closeLightbox);
+      if (lightbox) {
+        lightbox.addEventListener('click', (e) => {
+          if (e.target === lightbox) closeLightbox();
+        });
+      }
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox && !lightbox.classList.contains('hidden')) {
+          closeLightbox();
+        }
+      });
 
       function stopTicker() {
         if (liveTicker) {
@@ -629,6 +693,9 @@ Chapters:
           tab.setAttribute('aria-selected', 'true');
           stageImg.src = entry.src;
           stageImg.alt = entry.alt;
+          if (stageViewport) {
+            stageViewport.classList.toggle('is-compact-shot', tab.dataset.shot === 'hud');
+          }
           stageChip.textContent = entry.badge;
           stageChip.setAttribute('data-mode', entry.mode);
           stageTime.textContent = entry.time;
