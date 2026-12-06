@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'; font-src 'self'; img-src 'self' https://smedikon.github.io data:;">
-  <title>QuickCast for macOS: Local Screen &amp; Camera Recorder</title>
-  <meta name="description" content="Free, open-source, 100% local screen and camera recorder for macOS 13+ with a built-in non-destructive MP4/GIF editor and VideoToolbox hardware encoding.">
+  <title>QuickCast for macOS v1.1.0: Local Screen &amp; Camera Recorder</title>
+  <meta name="description" content="Free, open-source, 100% local screen and camera recorder for macOS 13+ with custom region capture, 60 fps VideoToolbox encoding, live annotations, and a non-destructive MP4/GIF editor.">
   <link rel="canonical" href="https://smedikon.github.io/QuickCast_Mac/">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <meta property="og:title" content="QuickCast for macOS: Local Screen &amp; Camera Recorder">
-  <meta property="og:description" content="Record displays, windows, webcam bubble, and system audio into universal MP4s with trim, auto-silence cut, timed blur, and GIF export.">
+  <meta property="og:title" content="QuickCast for macOS v1.1.0: Local Screen &amp; Camera Recorder">
+  <meta property="og:description" content="Record displays, windows, custom regions, webcam bubble, and system audio locally into universal MP4s with live annotations, audio waveform editing, timed blur, and GIF export.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://smedikon.github.io/QuickCast_Mac/">
   <meta property="og:image" content="https://smedikon.github.io/QuickCast_Mac/screenshots/main-window-idle.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="QuickCast for macOS">
-  <meta name="twitter:description" content="Free, 100% local screen and camera recorder for macOS 13+ with MP4 and GIF editing.">
+  <meta name="twitter:title" content="QuickCast for macOS v1.1.0">
+  <meta name="twitter:description" content="Free, 100% local screen and camera recorder for macOS 13+ with custom region capture, 60 fps, live annotations, and MP4/GIF editing.">
   <meta name="twitter:image" content="https://smedikon.github.io/QuickCast_Mac/screenshots/main-window-idle.png">
   <link rel="stylesheet" href="./site.css">
   <script type="application/ld+json">
@@ -25,9 +25,9 @@
     "name": "QuickCast for macOS",
     "operatingSystem": "macOS 13+",
     "applicationCategory": "MultimediaApplication",
-    "softwareVersion": "1.0.0",
+    "softwareVersion": "1.1.0",
     "license": "https://opensource.org/licenses/MIT",
-    "downloadUrl": "https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.0.0-universal.dmg",
+    "downloadUrl": "https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -41,19 +41,23 @@
 
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="#top" aria-label="QuickCast home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <circle cx="9" cy="9" r="6.25" stroke="#E5AF36" stroke-width="1.6"/>
-            <circle cx="9" cy="9" r="2.75" fill="#F26457"/>
-          </svg>
-        </span>
-        <span class="brand-name">QuickCast</span>
-      </a>
+      <div class="header-actions">
+        <button id="sidebarToggle" class="btn btn-compact" type="button" aria-expanded="true" aria-controls="docSidebar">Sidebar</button>
+        <a class="brand" href="#top" aria-label="QuickCast home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <circle cx="9" cy="9" r="6.25" stroke="var(--color-accent)" stroke-width="1.6"/>
+              <circle cx="9" cy="9" r="2.75" fill="var(--color-live)"/>
+            </svg>
+          </span>
+          <span class="brand-name">QuickCast</span>
+        </a>
+      </div>
 
       <nav class="header-nav" aria-label="Primary sections">
+        <a class="nav-link" href="#sec-whats-new">v1.1.0</a>
         <a class="nav-link" href="#sec-install">Install</a>
-        <a class="nav-link" href="#sec-arch">Architecture</a>
+        <a class="nav-link" href="#sec-arch">Pipeline</a>
         <a class="nav-link" href="#sec-playbooks">Workflows</a>
         <a class="nav-link" href="#sec-shortcuts">Specs</a>
       </nav>
@@ -65,259 +69,330 @@
     </div>
   </header>
 
-  <main id="main" class="container">
-    <section id="top" class="hero-workbench" aria-label="Product overview and preview">
-      <div class="hero-copy">
-        <span class="hero-badge">v1.0.0 Universal (Apple silicon + Intel)</span>
-        <h1 class="hero-title">Local Mac screen and camera recorder.</h1>
-        <p class="hero-lead">
-          Record screens, webcam bubble, and system audio locally into universal MP4s.
-        </p>
+  <div id="pageShell" class="page-shell">
+    <aside id="docSidebar" class="doc-sidebar" aria-label="Documentation navigation">
+      <div>
+        <h2 class="sidebar-group-title">Sections</h2>
+        <nav class="sidebar-nav">
+          <a class="sidebar-link active" href="#top">Overview</a>
+          <a class="sidebar-link" href="#sec-whats-new">What's New in v1.1.0</a>
+          <a class="sidebar-link" href="#sec-install">Install &amp; Permissions</a>
+          <a class="sidebar-link" href="#sec-arch">Local Pipeline</a>
+          <a class="sidebar-link" href="#sec-playbooks">5 Workflows</a>
+          <a class="sidebar-link" href="#sec-shortcuts">Hotkeys &amp; Specs</a>
+        </nav>
+      </div>
 
-        <div class="hero-cta-row">
-          <a class="btn btn-primary" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.0.0-universal.dmg">Download QuickCast .dmg</a>
-          <a class="btn" href="https://github.com/smedikon/QuickCast_Mac">View Source</a>
-        </div>
+      <div class="sidebar-downloads">
+        <h2 class="sidebar-group-title">Direct Downloads</h2>
+        <a class="btn btn-primary btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg">Download .dmg (v1.1.0)</a>
+        <a class="btn btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.zip">Download .zip (v1.1.0)</a>
+      </div>
+    </aside>
 
-        <div class="hero-meta-note">
-          <span>macOS 13+</span>
-          <span>MIT License</span>
-          <span>226 MB universal binary</span>
-        </div>
+    <main id="main" class="container">
+      <section id="top" class="hero-workbench" aria-label="Product overview and preview">
+        <div class="hero-copy">
+          <span class="hero-badge">v1.1.0 Universal (Apple silicon + Intel)</span>
+          <h1 class="hero-title">Local Mac screen and camera recorder.</h1>
+          <p class="hero-lead">
+            Record full displays, windows, or custom regions at 30 or 60 fps with live camera preview, on-screen annotations, and a built-in MP4 and GIF editor.
+          </p>
 
-        <div class="install-console" aria-label="Quick terminal install">
-          <div class="install-console-bar">
-            <div class="console-tabs" role="tablist" aria-label="Install method">
-              <button class="console-tab active" type="button" role="tab" aria-selected="true" data-install="brew">Homebrew</button>
-              <button class="console-tab" type="button" role="tab" aria-selected="false" data-install="curl">Shell Script</button>
+          <div class="hero-cta-row">
+            <a class="btn btn-primary" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg">Download .dmg</a>
+            <a class="btn" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.zip">Download .zip</a>
+            <a class="btn" href="https://github.com/smedikon/QuickCast_Mac">View Source</a>
+          </div>
+
+          <div class="hero-meta-note">
+            <span>macOS 13+</span>
+            <span>60 fps + VideoToolbox</span>
+            <span>MIT License</span>
+          </div>
+
+          <div class="install-console" aria-label="Quick terminal install">
+            <div class="install-console-bar">
+              <div class="console-tabs" role="tablist" aria-label="Install method">
+                <button class="console-tab active" type="button" role="tab" aria-selected="true" data-install="brew">Homebrew</button>
+                <button class="console-tab" type="button" role="tab" aria-selected="false" data-install="curl">Shell Script</button>
+              </div>
+              <button id="copyInstallBtn" class="btn btn-compact" type="button">Copy</button>
             </div>
-            <button id="copyInstallBtn" class="btn btn-compact" type="button">Copy</button>
-          </div>
-          <div class="install-code-row">
-            <pre id="installCmdText" class="install-cmd">brew tap smedikon/tap &amp;&amp; brew trust smedikon/tap &amp;&amp; brew install --cask smedikon/tap/quickcast</pre>
-          </div>
-        </div>
-      </div>
-
-      <div class="tally-stage" aria-label="Interactive interface preview">
-        <div class="tally-bar">
-          <div class="tally-indicator">
-            <span id="stageChip" class="tally-chip" data-mode="cool">Ready</span>
-            <span id="stageTime">00:00</span>
-          </div>
-          <div class="stage-tabs" role="tablist" aria-label="Application screens">
-            <button class="stage-tab active" type="button" role="tab" aria-selected="true" data-shot="idle">Workbench</button>
-            <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="recording">Recording</button>
-            <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="editor">Editor</button>
-            <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="hud">Floating Bar</button>
-            <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="permissions">Permissions</button>
-            <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="settings">Settings</button>
+            <div class="install-code-row">
+              <pre id="installCmdText" class="install-cmd">brew tap smedikon/tap &amp;&amp; brew trust smedikon/tap &amp;&amp; brew install --cask smedikon/tap/quickcast</pre>
+            </div>
           </div>
         </div>
-        <div class="stage-viewport">
-          <img id="stageImg" src="./screenshots/main-window-idle.png" width="1280" height="960" alt="QuickCast Main Workbench showing capture source selector, tally controls, and populated library">
+
+        <div class="tally-stage" aria-label="Interactive interface preview">
+          <div class="tally-bar">
+            <div class="tally-indicator">
+              <span id="stageChip" class="tally-chip" data-mode="cool">Ready</span>
+              <span id="stageTime">00:00</span>
+            </div>
+            <div class="stage-tabs" role="tablist" aria-label="Application screens">
+              <button class="stage-tab active" type="button" role="tab" aria-selected="true" data-shot="idle">Workbench</button>
+              <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="recording">Recording</button>
+              <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="editor">Editor</button>
+              <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="hud">Floating Bar</button>
+              <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="permissions">Permissions</button>
+              <button class="stage-tab" type="button" role="tab" aria-selected="false" data-shot="settings">Settings</button>
+            </div>
+          </div>
+          <div class="stage-viewport">
+            <img id="stageImg" src="./screenshots/main-window-idle.png" width="1280" height="960" alt="QuickCast main workbench showing capture source selector, frame rate controls, and recent recordings library">
+          </div>
+          <div class="stage-footer-bar">
+            <div id="stageCaption" class="stage-caption">
+              Workbench: full display, app window, or custom region capture, 30/60 fps, presets, and recent recordings.
+            </div>
+            <div class="budget-calc" aria-label="Export size simulator">
+              <button class="stage-tab active" type="button" data-budget="raw">24s Raw</button>
+              <button class="stage-tab" type="button" data-budget="trimmed">16s Trimmed</button>
+              <button class="stage-tab" type="button" data-budget="gif">10s GIF</button>
+              <span id="budgetReadout" class="budget-readout">6.4 MB (1080p MP4)</span>
+            </div>
+          </div>
         </div>
-        <div class="stage-footer-bar">
-          <div id="stageCaption" class="stage-caption">
-            Workbench: capture source selector, tally controls, presets, and recent recordings.
-          </div>
-          <div class="budget-calc" aria-label="Export size simulator">
-            <button class="stage-tab active" type="button" data-budget="raw">24s Raw</button>
-            <button class="stage-tab" type="button" data-budget="trimmed">16s Trimmed</button>
-            <button class="stage-tab" type="button" data-budget="gif">10s GIF</button>
-            <span id="budgetReadout" class="budget-readout">6.4 MB (1080p MP4)</span>
-          </div>
+      </section>
+
+      <div class="sections-stack">
+        <div id="noFilterMatch" class="no-results-banner hidden" role="status">
+          No sections matched that query. Clear the search box to restore all sections.
         </div>
-      </div>
-    </section>
 
-    <div class="sections-stack">
-      <div id="noFilterMatch" class="no-results-banner hidden" role="status">
-        No sections matched that query. Clear the search box to restore all sections.
-      </div>
+        <section id="sec-whats-new" class="doc-band" data-keywords="v1.1.0 region capture camera preview hotkeys 60fps videotoolbox annotations draw pen arrow box laser fade waveform hover timecode blur move resize sync import mp4">
+          <h2 class="section-heading">What's new in QuickCast v1.1.0</h2>
+          <p class="section-lead">
+            Six major upgrades across capture, live drawing, and non-destructive editing—still 100% local and offline.
+          </p>
 
-      <section id="sec-install" class="doc-band" data-keywords="install homebrew brew trust cask curl script dmg gatekeeper permissions screen recording camera microphone blackhole relaunch">
-        <div class="band-split">
-          <div class="band-intro">
-            <h2 class="section-heading">Installation and macOS permissions</h2>
-            <p class="section-lead">
-              Install via Homebrew or the SHA-256 verified shell script to copy QuickCast to Applications with quarantine cleared automatically.
-            </p>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <h3 class="feature-card-title">Custom Region Capture</h3>
+              <p class="feature-card-desc">Switch between Full Display, App Window, and Region to drag-select any screen area with live width and height dimensions.</p>
+            </article>
+            <article class="feature-card">
+              <h3 class="feature-card-title">Live Camera Bubble Preview</h3>
+              <p class="feature-card-desc">Toggle Camera ON to position and size the circular webcam bubble on screen before recording starts.</p>
+            </article>
+            <article class="feature-card">
+              <h3 class="feature-card-title">On-Screen Annotations</h3>
+              <p class="feature-card-desc">Click Draw on the floating bar for Pen, Arrow, Box, or Laser Fade strokes, with Undo, Clear, and Esc click-through.</p>
+            </article>
+            <article class="feature-card">
+              <h3 class="feature-card-title">60 fps &amp; VideoToolbox</h3>
+              <p class="feature-card-desc">Switch between 30 fps and 60 fps on the home deck, backed by Apple VideoToolbox hardware encoding with CPU fallback.</p>
+            </article>
+            <article class="feature-card">
+              <h3 class="feature-card-title">Customizable Hotkeys</h3>
+              <p class="feature-card-desc">Rebind Start/Stop, Pause/Resume, and Chapter Marker shortcuts in Settings with conflict checks and Reset Defaults.</p>
+            </article>
+            <article class="feature-card">
+              <h3 class="feature-card-title">Editor &amp; Library Upgrades</h3>
+              <p class="feature-card-desc">Timeline audio waveform, hover timecode, unsaved-edits guard, draggable/resizable blur boxes, Save Folder auto-sync, and Import/Drop MP4.</p>
+            </article>
           </div>
+        </section>
 
-          <div class="band-body">
-            <div class="install-ledger">
-              <div class="ledger-row">
-                <div class="ledger-meta">
-                  <h3 class="method-title">Homebrew Cask</h3>
-                  <p class="method-desc">Upgrades cleanly via brew upgrade.</p>
+        <section id="sec-install" class="doc-band" data-keywords="install homebrew brew trust cask curl script dmg zip gatekeeper permissions screen recording camera microphone accessibility blackhole relaunch">
+          <div class="band-split">
+            <div class="band-intro">
+              <h2 class="section-heading">Installation and macOS permissions</h2>
+              <p class="section-lead">
+                Download the universal .dmg or .zip directly, or install via Homebrew or the verified shell script with quarantine cleared automatically.
+              </p>
+            </div>
+
+            <div class="band-body">
+              <div class="install-ledger">
+                <div class="ledger-row">
+                  <div class="ledger-meta">
+                    <h3 class="method-title">1-Click Direct Downloads</h3>
+                    <p class="method-desc">Drag QuickCast.app into Applications.</p>
+                  </div>
+                  <div class="hero-cta-row">
+                    <a class="btn btn-primary btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg">QuickCast-1.1.0-universal.dmg</a>
+                    <a class="btn btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.zip">QuickCast-1.1.0-universal.zip</a>
+                  </div>
                 </div>
-                <pre class="code-block">brew tap smedikon/tap
+
+                <div class="ledger-row">
+                  <div class="ledger-meta">
+                    <h3 class="method-title">Homebrew Cask</h3>
+                    <p class="method-desc">Upgrades cleanly via brew upgrade.</p>
+                  </div>
+                  <pre class="code-block">brew tap smedikon/tap
 brew trust smedikon/tap
 brew install --cask smedikon/tap/quickcast</pre>
-              </div>
-
-              <div class="ledger-row">
-                <div class="ledger-meta">
-                  <h3 class="method-title">Verified Shell Script</h3>
-                  <p class="method-desc">Checks SHA-256 digest before install.</p>
                 </div>
-                <pre class="code-block">curl -fsSL https://raw.githubusercontent.com/smedikon/QuickCast_Mac/main/install.sh \
+
+                <div class="ledger-row">
+                  <div class="ledger-meta">
+                    <h3 class="method-title">Verified Shell Script</h3>
+                    <p class="method-desc">Checks checksum before install.</p>
+                  </div>
+                  <pre class="code-block">curl -fsSL https://raw.githubusercontent.com/smedikon/QuickCast_Mac/main/install.sh \
   | bash</pre>
-              </div>
-
-              <div class="ledger-row">
-                <div class="ledger-meta">
-                  <h3 class="method-title">Manual .dmg Download</h3>
-                  <p class="method-desc">Drag to Applications; Right-click Open once.</p>
                 </div>
-                <pre class="code-block">QuickCast-1.0.0-universal.dmg</pre>
+              </div>
+
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Permission</th>
+                      <th>System Settings Path</th>
+                      <th>Required</th>
+                      <th>Fallback Behavior</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Screen Recording</strong></td>
+                      <td><code>Privacy &amp; Security → Screen Recording</code></td>
+                      <td>Required</td>
+                      <td>Detects relaunch state and offers Relaunch QuickCast automatically.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Camera</strong></td>
+                      <td><code>Privacy &amp; Security → Camera</code></td>
+                      <td>Optional</td>
+                      <td>Screen-only captures continue normally without the webcam bubble.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Microphone</strong></td>
+                      <td><code>Privacy &amp; Security → Microphone</code></td>
+                      <td>Optional</td>
+                      <td>Silent screen or computer-audio captures continue cleanly.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Accessibility</strong></td>
+                      <td><code>Privacy &amp; Security → Accessibility</code></td>
+                      <td>Optional</td>
+                      <td>Used only for click highlights and keystroke overlay badges.</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
-
-            <div class="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Permission</th>
-                    <th>System Settings Path</th>
-                    <th>Required</th>
-                    <th>Fallback Behavior</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>Screen Recording</strong></td>
-                    <td><code>Privacy &amp; Security → Screen Recording</code></td>
-                    <td>Required</td>
-                    <td>Detects relaunch state and offers Relaunch QuickCast automatically.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Camera</strong></td>
-                    <td><code>Privacy &amp; Security → Camera</code></td>
-                    <td>Optional</td>
-                    <td>Screen-only captures continue normally without the webcam bubble.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Microphone</strong></td>
-                    <td><code>Privacy &amp; Security → Microphone</code></td>
-                    <td>Optional</td>
-                    <td>Silent screen or computer-audio captures continue cleanly.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="sec-arch" class="doc-band" data-keywords="architecture diagram workflow ffmpeg videotoolbox compositing crash recovery webm">
-        <h2 class="section-heading">Local architecture and capture pipeline</h2>
-        <p class="section-lead">
-          Offscreen 30 fps canvas composition writes 1-second <code>.webm</code> chunks via async <code>FileHandle.datasync()</code>, then encodes with Apple <code>h264_videotoolbox</code> and <code>libx264</code> fallback.
-        </p>
+        <section id="sec-arch" class="doc-band" data-keywords="architecture diagram workflow videotoolbox compositing crash recovery 60fps annotations">
+          <h2 class="section-heading">Local architecture and capture pipeline</h2>
+          <p class="section-lead">
+            Captures at 30 or 60 fps, composites live camera preview and screen annotations locally, writes crash-safe chunks to disk, and encodes MP4s with Apple VideoToolbox and automatic CPU fallback.
+          </p>
 
-        <div class="diagrams-grid">
-          <figure class="diagram-frame">
-            <img src="./diagrams/architecture.svg" width="1000" height="440" alt="QuickCast local macOS process and IPC architecture diagram">
-            <figcaption class="diagram-caption">Local process topology across Electron compositor, Swift helper, and bundled ffmpeg.</figcaption>
-          </figure>
-          <figure class="diagram-frame">
-            <img src="./diagrams/workflow.svg" width="1000" height="420" alt="QuickCast capture to edit and export workflow diagram">
-            <figcaption class="diagram-caption">Crash-safe capture-to-share pipeline with silence removal, timed blur, and GIF export.</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section id="sec-playbooks" class="doc-band" data-keywords="playbooks workflows bug report tutorial blur silence trim email 10mb gif sidecar">
-        <h2 class="section-heading">Five engineering workflows and generated artifacts</h2>
-        <p class="section-lead">Select a workflow on the left to inspect the exact local file, metadata sidecar, or ffmpeg filter pipeline QuickCast produces.</p>
-
-        <div class="workflow-workbench">
-          <div class="workflow-list" role="tablist" aria-label="Workflow playbooks">
-            <button class="wf-tab" type="button" role="tab" aria-selected="true" data-wf="bug">
-              <span class="wf-name">1. Bug report sidecar</span>
-            </button>
-            <button class="wf-tab" type="button" role="tab" aria-selected="false" data-wf="walkthrough">
-              <span class="wf-name">2. Camera walkthrough</span>
-            </button>
-            <button class="wf-tab" type="button" role="tab" aria-selected="false" data-wf="blur">
-              <span class="wf-name">3. Timed blur box</span>
-            </button>
-            <button class="wf-tab" type="button" role="tab" aria-selected="false" data-wf="email">
-              <span class="wf-name">4. Email under 10 MB</span>
-            </button>
-            <button class="wf-tab" type="button" role="tab" aria-selected="false" data-wf="gif">
-              <span class="wf-name">5. Pull-request GIF</span>
-            </button>
+          <div class="diagrams-grid">
+            <figure class="diagram-frame">
+              <img src="./diagrams/architecture.svg" width="1000" height="440" alt="QuickCast local macOS process and media pipeline diagram">
+              <figcaption class="diagram-caption">Local macOS app architecture across screen compositor, native helper, and bundled media engine.</figcaption>
+            </figure>
+            <figure class="diagram-frame">
+              <img src="./diagrams/workflow.svg" width="1000" height="420" alt="QuickCast capture to edit and export workflow diagram">
+              <figcaption class="diagram-caption">Crash-safe capture-to-share pipeline with silence removal, interactive blur, and GIF export.</figcaption>
+            </figure>
           </div>
+        </section>
 
-          <div class="artifact-console" role="region" aria-live="polite" aria-label="Generated workflow artifact">
-            <div class="artifact-header">
-              <span id="pbArtifactTitle" class="artifact-title">ISSUE-4821 - QuickCast 2026-12-05 1042.txt</span>
-              <span id="pbArtifactNote" class="artifact-note">Written beside MP4 automatically</span>
+        <section id="sec-playbooks" class="doc-band" data-keywords="playbooks workflows bug report tutorial region blur silence trim email 10mb gif sidecar waveform">
+          <h2 class="section-heading">Five practical workflows and outputs</h2>
+          <p class="section-lead">Select a workflow on the left to inspect the exact local file, metadata sidecar, or export result QuickCast produces.</p>
+
+          <div class="workflow-workbench">
+            <div class="workflow-list" role="tablist" aria-label="Workflow playbooks">
+              <button class="wf-tab" type="button" role="tab" aria-selected="true" data-wf="bug">
+                <span class="wf-name">1. Bug report sidecar</span>
+              </button>
+              <button class="wf-tab" type="button" role="tab" aria-selected="false" data-wf="walkthrough">
+                <span class="wf-name">2. Annotated walkthrough</span>
+              </button>
+              <button class="wf-tab" type="button" role="tab" aria-selected="false" data-wf="blur">
+                <span class="wf-name">3. Interactive timed blur</span>
+              </button>
+              <button class="wf-tab" type="button" role="tab" aria-selected="false" data-wf="email">
+                <span class="wf-name">4. Email under 10 MB</span>
+              </button>
+              <button class="wf-tab" type="button" role="tab" aria-selected="false" data-wf="gif">
+                <span class="wf-name">5. Short doc GIF</span>
+              </button>
             </div>
-            <p id="pbArtifactSummary" class="artifact-summary">Records the target app window at 1080p and saves a matching metadata file ready for issue trackers.</p>
-            <pre id="pbArtifactCode" class="artifact-code">Case ID: ISSUE-4821
+
+            <div class="artifact-console" role="region" aria-live="polite" aria-label="Generated workflow artifact">
+              <div class="artifact-header">
+                <span id="pbArtifactTitle" class="artifact-title">ISSUE-4821 - QuickCast 2026-12-05 1042.txt</span>
+                <span id="pbArtifactNote" class="artifact-note">Written beside MP4 automatically</span>
+              </div>
+              <p id="pbArtifactSummary" class="artifact-summary">Records the target app window or custom region at 1080p and saves a matching metadata file ready for issue trackers.</p>
+              <pre id="pbArtifactCode" class="artifact-code">Case ID: ISSUE-4821
 Recorded: 2026-12-05T10:42:14.000Z
 Duration: 00:42 (42.0s)
 Source: Browser — Checkout Retry Bug
-Resolution: 1920x1080 (30 fps, H.264 avc1 + AAC)
+Resolution: 1920x1080 (60 fps, H.264 + AAC)
 
 Chapters:
   00:00.0  Initial cart state
-  00:18.4  Trigger 504 timeout
-  00:31.2  Verify idempotency header</pre>
-          </div>
-        </div>
-      </section>
-
-      <section id="sec-shortcuts" class="doc-band" data-keywords="hotkeys shortcuts specs videotoolbox blackhole clipboard sha256">
-        <div class="band-split">
-          <div class="band-intro">
-            <h2 class="section-heading">Hotkeys and technical specs</h2>
-            <p class="section-lead">Global shortcuts control capture while any full-screen application is focused.</p>
-          </div>
-
-          <div class="band-body">
-            <div class="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Control or Spec</th>
-                    <th>Behavior</th>
-                    <th>Implementation</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><kbd>⌘⇧R</kbd> / <kbd>⌘⇧P</kbd> / <kbd>⌘⇧M</kbd></td>
-                    <td>Start/Stop, Pause continuous MP4, or drop Chapter</td>
-                    <td>Electron globalShortcut + menu-bar icon</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Clipboard File Copy</strong></td>
-                    <td>Paste MP4 straight into Slack, Teams, Mail, Finder</td>
-                    <td>Swift <code>NSPasteboard</code> helper binary</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Video Encoding</strong></td>
-                    <td>H.264 (<code>avc1</code>) + AAC 48 kHz MP4 (<code>+faststart</code>)</td>
-                    <td>Apple <code>h264_videotoolbox</code> + <code>libx264</code> fallback</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Overlay Exclusion</strong></td>
-                    <td>Control bar and bubble omitted from single-window capture</td>
-                    <td><code>NSWindow.sharingType = .none</code></td>
-                  </tr>
-                </tbody>
-              </table>
+  00:18.4  Trigger timeout error
+  00:31.2  Verify retry recovery</pre>
             </div>
           </div>
-        </div>
-      </section>
-    </div>
-  </main>
+        </section>
+
+        <section id="sec-shortcuts" class="doc-band" data-keywords="hotkeys shortcuts specs videotoolbox blackhole clipboard paste cmd+v waveform import">
+          <div class="band-split">
+            <div class="band-intro">
+              <h2 class="section-heading">Hotkeys and technical specs</h2>
+              <p class="section-lead">Customizable global shortcuts control capture while any full-screen application is focused.</p>
+            </div>
+
+            <div class="band-body">
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Control or Spec</th>
+                      <th>Behavior</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><kbd>⌘⇧R</kbd> / <kbd>⌘⇧P</kbd> / <kbd>⌘⇧M</kbd></td>
+                      <td>Start/Stop, Pause continuous MP4, or drop Chapter</td>
+                      <td>Customizable in Settings with conflict detection</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Instant <code>Cmd+V</code> File Paste</strong></td>
+                      <td>Paste MP4 straight into chat apps, email, or Finder</td>
+                      <td>One-click Copy video file on any clip or export</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Video Encoding</strong></td>
+                      <td>H.264 + AAC 48 kHz MP4 (30 fps or 60 fps)</td>
+                      <td>Apple VideoToolbox hardware encoding + CPU fallback</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Capture &amp; Annotations</strong></td>
+                      <td>Full Display, App Window, or Custom Region</td>
+                      <td>Live camera preview + Pen, Arrow, Box, Laser Fade</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Editor &amp; Library</strong></td>
+                      <td>Waveform, hover timecode, interactive blur, GIF</td>
+                      <td>Save Folder auto-sync, Import/Drop MP4, unsaved-edits guard</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
 
   <footer class="site-footer">
     <div class="footer-top">
@@ -327,13 +402,13 @@ Chapters:
       <div class="footer-links">
         <a href="https://github.com/smedikon/QuickCast_Mac">GitHub</a>
         <a href="https://github.com/smedikon/QuickCast_Mac/blob/main/docs/DOCUMENTATION.md">Full Guide</a>
-        <a href="https://github.com/smedikon/QuickCast_Mac/releases/tag/v1.0.0">Release v1.0.0</a>
-        <a href="https://github.com/smedikon/homebrew-tap">Homebrew Tap</a>
+        <a href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg">Download .dmg</a>
+        <a href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.zip">Download .zip</a>
         <a href="https://github.com/smedikon/QuickCast_Mac/blob/main/LICENSE">MIT License</a>
       </div>
     </div>
     <div class="footer-meta">
-      QuickCast-1.0.0-universal.dmg SHA-256: 5cd8ecae24e318266b61f67b75758f13ae72828e86c806e4e20415817c1b7d22
+      QuickCast v1.1.0 Universal (Apple silicon + Intel) · 100% Local macOS Screen &amp; Camera Recorder
     </div>
   </footer>
 
@@ -353,51 +428,51 @@ Chapters:
       const STAGE_SHOTS = {
         idle: {
           src: './screenshots/main-window-idle.png',
-          alt: 'QuickCast Main Workbench showing capture source selector, tally controls, and populated library',
+          alt: 'QuickCast main workbench showing capture source selector, tally controls, and recent recordings library',
           badge: 'Ready',
           mode: 'cool',
           time: '00:00',
-          caption: 'Workbench: capture source selector, tally controls, presets, and recent recordings.'
+          caption: 'Workbench: full display, app window, or custom region capture, 30/60 fps, presets, and recent recordings.'
         },
         recording: {
           src: './screenshots/main-window-recording.png',
-          alt: 'QuickCast live recording state with vermilion tally badge and tabular elapsed timer',
+          alt: 'QuickCast live recording state with vermilion tally badge and elapsed timer',
           badge: 'Recording',
           mode: 'live',
           time: '00:42',
-          caption: 'Live Recording: vermilion Tally Aperture displays elapsed time, Stop, Pause, and Chapter Marker controls.'
+          caption: 'Live Recording: tally aperture displays elapsed time, Stop, Pause, and Chapter Marker controls.'
         },
         editor: {
           src: './screenshots/editor-view.png',
-          alt: 'QuickCast non-destructive editor showing trim handles, cut bands, blur overlay, and export controls',
+          alt: 'QuickCast non-destructive editor showing audio waveform, trim handles, pause cuts, blur overlay, and export controls',
           badge: 'Non-Destructive',
           mode: 'ok',
           time: 'Kept 16.0s',
-          caption: 'Lightweight Editor: trim handles, pause cuts, timed blur boxes, chapters, and MP4/GIF exports.'
+          caption: 'Lightweight Editor: audio waveform, hover timecode, interactive blur handles, pause cuts, and MP4/GIF exports.'
         },
         hud: {
           src: './screenshots/floating-controlbar.png',
-          alt: 'QuickCast compact always-on-top floating control bar HUD',
+          alt: 'QuickCast compact always-on-top floating control bar with Draw annotation toggle',
           badge: 'On-Top HUD',
           mode: 'live',
           time: '00:42',
-          caption: 'Floating Control Bar: always-on-top HUD excluded from recorded video capture.'
+          caption: 'Floating Control Bar: always-on-top controls with Draw annotations (Pen, Arrow, Box, Laser Fade).'
         },
         permissions: {
           src: './screenshots/permissions-modal.png',
-          alt: 'QuickCast macOS permissions check dialog showing Screen Recording, Camera, and Microphone state',
+          alt: 'QuickCast macOS permissions check dialog showing Screen Recording, Camera, Microphone, and Accessibility status',
           badge: 'Preflight',
           mode: 'ok',
           time: 'macOS TCC',
-          caption: 'Permissions Check: inspects Screen Recording, Camera, and Microphone with relaunch detection.'
+          caption: 'Permissions Check: inspects Screen Recording, Camera, Microphone, and Accessibility with relaunch detection.'
         },
         settings: {
           src: './screenshots/settings-modal.png',
-          alt: 'QuickCast settings dialog for save folder, default quality, bubble placement, and hotkeys',
+          alt: 'QuickCast settings dialog for save folder, encoder mode, default quality, bubble placement, and customizable hotkeys',
           badge: 'Preferences',
           mode: 'cool',
-          time: '~/Movies/QuickCast',
-          caption: 'Local Settings: configure save folder, default quality, camera bubble corner, and menu-bar icon.'
+          time: 'Movies/QuickCast',
+          caption: 'Local Settings: configure save folder, VideoToolbox or CPU encoder, custom global hotkeys, and camera corner.'
         }
       };
 
@@ -405,34 +480,50 @@ Chapters:
         bug: {
           title: 'ISSUE-4821 - QuickCast 2026-12-05 1042.txt',
           note: 'Written beside MP4 automatically',
-          summary: 'Records the target app window at 1080p and saves a matching metadata file ready for issue trackers.',
-          code: 'Case ID: ISSUE-4821\nRecorded: 2026-12-05T10:42:14.000Z\nDuration: 00:42 (42.0s)\nSource: Browser — Checkout Retry Bug\nResolution: 1920x1080 (30 fps, H.264 avc1 + AAC)\n\nChapters:\n  00:00.0  Initial cart state\n  00:18.4  Trigger 504 timeout\n  00:31.2  Verify idempotency header'
+          summary: 'Records the target app window or custom region at 1080p and saves a matching metadata file ready for issue trackers.',
+          code: 'Case ID: ISSUE-4821\nRecorded: 2026-12-05T10:42:14.000Z\nDuration: 00:42 (42.0s)\nSource: Browser — Checkout Retry Bug\nResolution: 1920x1080 (60 fps, H.264 + AAC)\n\nChapters:\n  00:00.0  Initial cart state\n  00:18.4  Trigger timeout error\n  00:31.2  Verify retry recovery'
         },
         walkthrough: {
-          title: 'ffmetadata.txt (embedded into MP4 container)',
-          note: 'Chapters seek in QuickTime and browsers',
-          summary: 'Captures full display, draggable camera bubble, click rings, and global ⌘⇧M markers.',
-          code: ';FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=18400\ntitle=Overview and settings\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=18400\nEND=42000\ntitle=Walkthrough steps'
+          title: 'Live camera preview + Draw annotations',
+          note: 'Annotations composite directly into the MP4',
+          summary: 'Position the circular camera bubble before recording, sketch with Pen/Arrow/Box or Laser Fade, and drop chapters.',
+          code: 'Pre-recording: Camera bubble preview placed at bottom-right\nLive Draw mode: Box highlight + Laser Fade pointer\nExit Draw mode: Press Esc to resume clicking\nChapters:\n  00:00.0  Overview and settings\n  00:18.4  Walkthrough steps'
         },
         blur: {
-          title: 'ffmpeg timed blur filtergraph',
-          note: 'Applied only inside drawn rectangle and [From, To]',
-          summary: 'Masks API keys or customer hostnames during an exact time range without touching the original clip.',
-          code: '[0:v]split=2[bv_a_0][bv_b_0];\n[bv_b_0]crop=384:115:76:58,boxblur=20:2[bv_blur_0];\n[bv_a_0][bv_blur_0]overlay=76:58:enable=\'between(t,2.000,7.500)\'[vout]\n\n# Original recording untouched; saved as - edited.mp4'
+          title: 'Interactive timed blur redaction',
+          note: 'Drag to move or resize directly on the preview',
+          summary: 'Masks sensitive keys or customer data during an exact time range without touching the original clip.',
+          code: 'Blur region #1: x=76, y=58, w=384, h=115\nActive window: 00:02.0 to 00:07.5\nAdjustment: Drag handles on preview to reposition or resize\n\n# Original recording untouched; saved as - edited.mp4'
         },
         email: {
-          title: 'Auto-trim + sub-10 MB bitrate allocation',
+          title: 'Auto-trim + sub-10 MB email export',
           note: 'Fits strictly under 10 MB email attachment limit',
-          summary: 'Detects silent pauses to remove dead air, then allocates 720p video bitrate under a 9.4 MB budget.',
-          code: 'silencedetect=noise=-35dB:d=1.50  -> 3 pauses found (6.90s removed)\nKept duration: 15.0s\nContainer safety target: 9.4 MB (audio 96 kbps AAC)\nCalculated video target: 2,500 kbps (720p yuv420p)\nResult: 4.60 MB (- edited (email).mp4)'
+          summary: 'Detects silent pauses on the audio waveform to remove dead air, then sizes 720p video under 10 MB.',
+          code: 'Silent pause scan: 3 pauses found (6.90s removed)\nKept duration: 15.0s\nTarget size budget: under 10 MB (720p MP4)\nResult: 4.60 MB (- edited (email).mp4)'
         },
         gif: {
-          title: 'ffmpeg two-stage palette GIF export',
+          title: 'Palette-optimized animated GIF export',
           note: 'Max 15s clip at 12 fps and 800px width',
-          summary: 'Generates a palette-optimized 12 fps animated loop ready for pull request comments and docs.',
-          code: '[0:v]trim=start=2.000:end=12.000,setpts=PTS-STARTPTS,\n  fps=12,scale=\'min(800,iw)\':-1:flags=lanczos,split[s0][s1];\n[s0]palettegen=max_colors=128:stats_mode=diff[p];\n[s1][p]paletteuse=dither=bayer:bayer_scale=4[gout]\n# Output: GIF89a loop=0'
+          summary: 'Generates a smooth 12 fps animated loop ready for documentation and issue comments.',
+          code: 'Selected range: 00:02.0 to 00:12.0 (10.0s)\nOutput settings: 12 fps, max 800px wide, looping GIF\nResult: 1.8 MB (- clip.gif)'
         }
       };
+
+      const pageShell = document.getElementById('pageShell');
+      const sidebarToggle = document.getElementById('sidebarToggle');
+      const sidebarLinks = Array.from(document.querySelectorAll('.sidebar-link'));
+
+      sidebarToggle.addEventListener('click', () => {
+        const collapsed = pageShell.classList.toggle('sidebar-collapsed');
+        sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+      });
+
+      sidebarLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+          sidebarLinks.forEach((l) => l.classList.remove('active'));
+          link.classList.add('active');
+        });
+      });
 
       const cmdText = document.getElementById('installCmdText');
       const copyBtn = document.getElementById('copyInstallBtn');
