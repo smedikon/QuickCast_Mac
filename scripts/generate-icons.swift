@@ -54,9 +54,9 @@ func makeAppIcon(pixelSize: Int) -> NSImage {
 
     let squircle = NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius)
 
-    // Console graphite housing gradient (#0F1115 -> #16191F)
+    // Console graphite housing gradient (#0F1115 -> #171A20)
     let paper = NSColor(calibratedRed: 0x0F / 255.0, green: 0x11 / 255.0, blue: 0x15 / 255.0, alpha: 1.0)
-    let paper2 = NSColor(calibratedRed: 0x16 / 255.0, green: 0x19 / 255.0, blue: 0x1F / 255.0, alpha: 1.0)
+    let paper2 = NSColor(calibratedRed: 0x17 / 255.0, green: 0x1A / 255.0, blue: 0x20 / 255.0, alpha: 1.0)
 
     if let grad = NSGradient(starting: paper, ending: paper2) {
         grad.draw(in: squircle, angle: 90.0)
@@ -65,19 +65,19 @@ func makeAppIcon(pixelSize: Int) -> NSImage {
         squircle.fill()
     }
 
-    // Precision hairline rim highlight (#5E6778)
-    let rimColor = NSColor(calibratedRed: 0x5E / 255.0, green: 0x67 / 255.0, blue: 0x78 / 255.0, alpha: 0.55)
+    // Precision hairline bezel rim (#4B505B)
+    let rimColor = NSColor(calibratedRed: 0x4B / 255.0, green: 0x50 / 255.0, blue: 0x5B / 255.0, alpha: 0.85)
     rimColor.setStroke()
     squircle.lineWidth = max(1.0, s * 0.014)
     squircle.stroke()
 
-    // Tally aperture glyph: Warm Amber outer ring (#E5AF36) + Vermilion inner record dot (#F26457)
+    // Tally aperture glyph: Operator Amber reticle ring (#F2B233) + Broadcast Tally Red center dot (#EF4444)
     let center = CGPoint(x: s * 0.5, y: s * 0.5)
     let outerRadius = rect.width * 0.285
     let innerRadius = rect.width * 0.145
     let ringWidth = max(1.5, rect.width * 0.058)
 
-    let amber = NSColor(calibratedRed: 0xE5 / 255.0, green: 0xAF / 255.0, blue: 0x36 / 255.0, alpha: 1.0)
+    let amber = NSColor(calibratedRed: 0xF2 / 255.0, green: 0xB2 / 255.0, blue: 0x33 / 255.0, alpha: 1.0)
     amber.setStroke()
     let ringRect = CGRect(
         x: center.x - outerRadius,
@@ -89,7 +89,7 @@ func makeAppIcon(pixelSize: Int) -> NSImage {
     ring.lineWidth = ringWidth
     ring.stroke()
 
-    let vermilion = NSColor(calibratedRed: 0xF2 / 255.0, green: 0x64 / 255.0, blue: 0x57 / 255.0, alpha: 1.0)
+    let vermilion = NSColor(calibratedRed: 0xEF / 255.0, green: 0x44 / 255.0, blue: 0x44 / 255.0, alpha: 1.0)
     vermilion.setFill()
     let dotRect = CGRect(
         x: center.x - innerRadius,
@@ -127,7 +127,7 @@ func makeTrayIcon(pixelSize: Int, recording: Bool) -> NSImage {
     img.lockFocus()
 
     let color: NSColor = recording
-        ? NSColor(calibratedRed: 0.90, green: 0.22, blue: 0.21, alpha: 1.0)
+        ? NSColor(calibratedRed: 0xEF / 255.0, green: 0x44 / 255.0, blue: 0x44 / 255.0, alpha: 1.0)
         : NSColor.black
 
     let outerR = s * 0.36

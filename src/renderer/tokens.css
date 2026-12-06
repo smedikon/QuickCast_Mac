@@ -51,44 +51,44 @@
 :root {
   /* Graphite ground & stepped surfaces */
   --color-paper: #0F1115;
-  --color-paper-2: #16191F;
+  --color-paper-2: #171A20;
   --color-paper-3: #090B0E;
-  --color-paper-hover: #1E232C;
+  --color-paper-hover: #1E222A;
   --color-backdrop: rgba(6, 8, 11, 0.80);
 
   /* Ink hierarchy */
-  --color-ink: #ECEEF2;
-  --color-ink-2: #C4C9D3;
-  --color-muted: #9BA2B0;
+  --color-ink: #EFF1F5;
+  --color-ink-2: #C8CDD6;
+  --color-muted: #969CA8;
 
   /* Hairline rules & control boundaries */
-  --color-rule: #2B303B;
-  --color-rule-2: #5E6778;
+  --color-rule: #2D3139;
+  --color-rule-2: #4B505B;
 
   /* Operator Amber (primary action & focus) */
-  --color-accent: #E5AF36;
-  --color-accent-hover: #F0BE4F;
-  --color-accent-ink: #181104;
+  --color-accent: #F2B233;
+  --color-accent-hover: #F5BF52;
+  --color-accent-ink: #1D1405;
   --color-accent-soft: #2E2410;
 
   /* Instrument Cool Blue (active configuration / selected hardware) */
-  --color-cool: #76B2F5;
+  --color-cool: #68B5FA;
   --color-cool-soft: #152538;
 
   /* Semantic Status & Recording Signal */
   --color-ok: #57C885;
   --color-ok-soft: #11261B;
-  --color-bad: #F26457;
+  --color-bad: #EF4444;
   --color-bad-soft: #2B1413;
-  --color-rec-fill: #B42519;
-  --color-rec-hover: #9E1F14;
+  --color-rec-fill: #C62828;
+  --color-rec-hover: #B02020;
   --color-rec-ink: #F4F6F9;
 
-  --color-focus: #E5AF36;
+  --color-focus: #F2B233;
   --color-blur-fill: rgba(21, 37, 56, 0.72);
-  --color-rec-ring: rgba(242, 100, 87, 0.25);
+  --color-rec-ring: rgba(239, 68, 68, 0.25);
   --color-keycap-bg: rgba(0, 0, 0, 0.22);
-  --color-stage-void: #050608;
+  --color-stage-void: #090B0E;
 
   /* Typography */
   --font-display: "Host Grotesk", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
