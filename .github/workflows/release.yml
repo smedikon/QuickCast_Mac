@@ -5,6 +5,11 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional existing git tag to build and publish (e.g. v1.0.1)'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -16,6 +21,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -44,7 +51,18 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: npm run dist
+        run: |
+          if [ -z "${CSC_LINK:-}" ]; then
+            unset CSC_LINK
+            unset CSC_KEY_PASSWORD
+          fi
+          if [ -z "${APPLE_ID:-}" ]; then
+            unset APPLE_ID
+            unset APPLE_APP_SPECIFIC_PASSWORD
+            unset APPLE_TEAM_ID
+          fi
+          npm run prepare:mac
+          npx electron-builder --mac --universal --config electron-builder.config.js --publish never
 
       - name: Generate SHA-256 checksums
         run: |
@@ -55,16 +73,21 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ inputs.tag || github.ref_name }}
+          IS_BACKFILL: ${{ inputs.tag != '' && 'true' || 'false' }}
         run: |
           DMG_FILE="$(ls dist/QuickCast-*.dmg | head -n 1)"
           ZIP_FILE="$(ls dist/QuickCast-*.zip | head -n 1)"
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release upload "$TAG_NAME" "$DMG_FILE" "$ZIP_FILE" dist/SHA256SUMS.txt --clobber
           else
+            LATEST_FLAG=""
+            if [ "$IS_BACKFILL" = "true" ]; then
+              LATEST_FLAG="--latest=false"
+            fi
             gh release create "$TAG_NAME" "$DMG_FILE" "$ZIP_FILE" dist/SHA256SUMS.txt \
               --title "QuickCast for macOS $TAG_NAME (Universal)" \
-              --generate-notes
+              --generate-notes $LATEST_FLAG
           fi
 
       - name: Update Homebrew Tap cask

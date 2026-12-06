@@ -29,7 +29,7 @@
     "start": "electron .",
     "prepare:mac": "node scripts/prepare-binaries.js",
     "postinstall": "node scripts/prepare-binaries.js",
-    "dist": "npm run prepare:mac && electron-builder --mac --universal --config electron-builder.config.js",
+    "dist": "npm run prepare:mac && electron-builder --mac --universal --config electron-builder.config.js --publish never",
     "dist:dir": "npm run prepare:mac && electron-builder --mac --universal --dir --config electron-builder.config.js",
     "test": "node --test test/*.test.js",
     "test:acceptance": "node scripts/verify-acceptance.js"
