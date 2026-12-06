@@ -1,6 +1,6 @@
 {
   "name": "quickcast",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Free, 100% local macOS screen & camera recorder with built-in non-destructive MP4 and GIF editor",
   "main": "src/main/main.js",
   "author": "Sandeep Medikonda",

@@ -10,12 +10,15 @@ contextBridge.exposeInMainWorld('quickcast', {
   checkForUpdates: () => ipcRenderer.invoke('app:checkForUpdates'),
 
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
+  updateHotkeys: (hotkeys) => ipcRenderer.invoke('settings:updateHotkeys', hotkeys),
+  resetHotkeys: () => ipcRenderer.invoke('settings:resetHotkeys'),
   pickSaveFolder: () => ipcRenderer.invoke('settings:pickSaveFolder'),
   saveCustomPreset: (payload) => ipcRenderer.invoke('presets:saveCustom', payload),
   deleteCustomPreset: (id) => ipcRenderer.invoke('presets:deleteCustom', id),
 
   getDesktopSources: (opts) => ipcRenderer.invoke('capture:getSources', opts),
   getDisplays: () => ipcRenderer.invoke('capture:getDisplays'),
+  selectRegion: (displayId) => ipcRenderer.invoke('capture:selectRegion', displayId),
   getWindowInfo: (cgWindowId) => ipcRenderer.invoke('capture:getWindowInfo', cgWindowId),
   checkSystemAudioSupport: () => ipcRenderer.invoke('capture:checkSystemAudioSupport'),
 
@@ -33,8 +36,12 @@ contextBridge.exposeInMainWorld('quickcast', {
 
   updateBubbleConfig: (cfg) => ipcRenderer.invoke('bubble:updateConfig', cfg),
   setBubbleStreamActive: (active) => ipcRenderer.invoke('bubble:setActive', active),
+  setBubblePreview: (active, cfg) => ipcRenderer.invoke('bubble:setPreview', active, cfg),
 
   listLibrary: () => ipcRenderer.invoke('library:list'),
+  syncLibraryFolder: () => ipcRenderer.invoke('library:syncFolder'),
+  pickImportFiles: () => ipcRenderer.invoke('library:pickImportFiles'),
+  importFiles: (filePaths) => ipcRenderer.invoke('library:importFiles', filePaths),
   renameRecording: (id, newName, caseId) => ipcRenderer.invoke('library:rename', { id, newName, caseId }),
   deleteRecording: (id) => ipcRenderer.invoke('library:delete', id),
   updateRecordingMetadata: (id, patch) => ipcRenderer.invoke('library:updateMeta', { id, patch }),
@@ -44,6 +51,7 @@ contextBridge.exposeInMainWorld('quickcast', {
   revealInFinder: (filePath) => ipcRenderer.invoke('share:revealInFinder', filePath),
 
   probeVideo: (filePath) => ipcRenderer.invoke('editor:probe', filePath),
+  getWaveform: (filePath, buckets) => ipcRenderer.invoke('editor:getWaveform', filePath, buckets),
   detectSilences: (payload) => ipcRenderer.invoke('editor:detectSilences', payload),
   exportEdited: (payload) => ipcRenderer.invoke('editor:export', payload),
   exportGif: (payload) => ipcRenderer.invoke('editor:exportGif', payload),

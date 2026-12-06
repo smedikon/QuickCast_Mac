@@ -61,7 +61,8 @@ async function canUseVideoToolbox() {
   return videoToolboxProbeCache;
 }
 
-function getStandardH264Args(maxH, useVideoToolbox) {
+function getStandardH264Args(maxH, useVideoToolbox, fps = 30) {
+  const targetFps = Number(fps) === 60 ? '60' : '30';
   if (useVideoToolbox) {
     const kbps = maxH <= 720 ? 3200 : 6000;
     return [
@@ -78,7 +79,7 @@ function getStandardH264Args(maxH, useVideoToolbox) {
       '-pix_fmt',
       'yuv420p',
       '-r',
-      '30',
+      targetFps,
       '-tag:v',
       'avc1'
     ];
@@ -93,7 +94,7 @@ function getStandardH264Args(maxH, useVideoToolbox) {
     '-pix_fmt',
     'yuv420p',
     '-r',
-    '30',
+    targetFps,
     '-tag:v',
     'avc1'
   ];
@@ -295,7 +296,15 @@ function buildFFMetadataFile(chapters, totalDurationSec) {
   return metaPath;
 }
 
-async function finalizeRecording({ webmPath, mp4Path, chapters = [], quality = '1080p', onProgress = null }) {
+async function finalizeRecording({
+  webmPath,
+  mp4Path,
+  chapters = [],
+  quality = '1080p',
+  fps = 30,
+  encoderMode = 'auto',
+  onProgress = null
+}) {
   // Probe first (if webm has no duration header yet, ffmpeg still decodes it fine)
   let info = { durationSec: 0, hasAudio: true };
   try {
@@ -323,7 +332,7 @@ async function finalizeRecording({ webmPath, mp4Path, chapters = [], quality = '
     args.push(
       '-vf',
       vf,
-      ...getStandardH264Args(maxH, useVT),
+      ...getStandardH264Args(maxH, useVT, fps),
       '-c:a',
       'aac',
       '-b:a',
@@ -347,7 +356,7 @@ async function finalizeRecording({ webmPath, mp4Path, chapters = [], quality = '
   }
 
   try {
-    const useVT = await canUseVideoToolbox();
+    const useVT = encoderMode === 'cpu' ? false : await canUseVideoToolbox();
     try {
       await runFfmpeg(buildFinalizeArgs(useVT), { durationSec: info.durationSec, onProgress });
     } catch (err) {
@@ -364,25 +373,11 @@ async function finalizeRecording({ webmPath, mp4Path, chapters = [], quality = '
 }
 
 async function generateThumbnail(videoPath, thumbPath) {
-  await runFfmpeg([
-    '-y',
-    '-hide_banner',
-    '-ss',
-    '0.5',
-    '-i',
-    videoPath,
-    '-vframes',
-    '1',
-    '-vf',
-    THUMBNAIL_VF,
-    '-q:v',
-    '4',
-    thumbPath
-  ]).catch(async () => {
-    // Fallback to frame 0 for ultra-short videos
-    await runFfmpeg([
+  const runAt = (ssArgs) =>
+    runFfmpeg([
       '-y',
       '-hide_banner',
+      ...ssArgs,
       '-i',
       videoPath,
       '-vframes',
@@ -393,8 +388,56 @@ async function generateThumbnail(videoPath, thumbPath) {
       '4',
       thumbPath
     ]);
-  });
+
+  await runAt(['-ss', '0.5']).catch(() => {});
+  if (!fs.existsSync(thumbPath) || fs.statSync(thumbPath).size === 0) {
+    // Fallback to frame 0 for ultra-short videos
+    await runAt([]);
+  }
   return thumbPath;
+}
+
+async function getWaveform(filePath, buckets = 160) {
+  const count = Math.max(1, Math.min(2000, Math.floor(Number(buckets) || 160)));
+  if (!filePath || !fs.existsSync(filePath)) {
+    return new Array(count).fill(0);
+  }
+  const ffmpeg = resolveFfmpegPath();
+  const pcmBuf = await new Promise((resolve) => {
+    const proc = spawn(
+      ffmpeg,
+      ['-v', 'error', '-i', filePath, '-vn', '-ac', '1', '-ar', '8000', '-f', 's16le', 'pipe:1'],
+      { windowsHide: true }
+    );
+    const chunks = [];
+    proc.stdout.on('data', (d) => chunks.push(d));
+    proc.on('error', () => resolve(Buffer.alloc(0)));
+    proc.on('close', () => resolve(Buffer.concat(chunks)));
+  });
+
+  const totalSamples = Math.floor(pcmBuf.length / 2);
+  if (totalSamples === 0) {
+    return new Array(count).fill(0);
+  }
+
+  const rawPeaks = new Array(count).fill(0);
+  let maxPeak = 0;
+  for (let b = 0; b < count; b += 1) {
+    const start = Math.floor((b * totalSamples) / count);
+    const end = Math.max(start + 1, Math.floor(((b + 1) * totalSamples) / count));
+    let peak = 0;
+    for (let i = start; i < end && i < totalSamples; i += 1) {
+      const val = Math.abs(pcmBuf.readInt16LE(i * 2)) / 32768;
+      if (val > peak) peak = val;
+    }
+    rawPeaks[b] = peak;
+    if (peak > maxPeak) maxPeak = peak;
+  }
+
+  if (maxPeak <= 0.002) {
+    return new Array(count).fill(0);
+  }
+  return rawPeaks.map((v) => Math.min(1, Math.round((v / maxPeak) * 1000) / 1000));
 }
 
 async function detectSilences({ inputPath, thresholdSec = 1.5, noiseDb = -35 }) {
@@ -561,6 +604,8 @@ async function exportEditedVideo({
   blurs = [],
   chapters = [],
   preset = 'standard', // 'standard' | 'sharepoint' (legacy alias) | 'email'
+  fps = 30,
+  encoderMode = 'auto',
   onProgress = null,
   signal = null
 }) {
@@ -716,7 +761,7 @@ async function exportEditedVideo({
         );
       } else {
         args.push(
-          ...getStandardH264Args(1080, useVT),
+          ...getStandardH264Args(1080, useVT, fps),
           '-c:a',
           'aac',
           '-b:a',
@@ -728,7 +773,7 @@ async function exportEditedVideo({
       return args;
     };
 
-    const useVT = preset !== 'email' ? await canUseVideoToolbox() : false;
+    const useVT = preset !== 'email' && encoderMode !== 'cpu' ? await canUseVideoToolbox() : false;
     try {
       await runFfmpeg(buildExportArgs(useVT), { durationSec: keptDuration, onProgress, signal });
     } catch (err) {
@@ -829,10 +874,12 @@ async function exportGif({ inputPath, outputPath, trimStart = 0, trimEnd, cuts =
 module.exports = {
   THUMBNAIL_VF,
   resolveFfmpegPath,
+  getStandardH264Args,
   runFfmpeg,
   probeMedia,
   finalizeRecording,
   generateThumbnail,
+  getWaveform,
   detectSilences,
   computeKeptIntervals,
   exportEditedVideo,

@@ -187,14 +187,20 @@ function listRecoverableSessions(tempDir, activeSessions = new Map()) {
 
 function resolveTargetDisplay({
   sourceId = '',
+  sourceType = '',
   displayId = '',
   displayBounds = null,
   windowBounds = null,
+  region = null,
   displays = [],
   primaryDisplay = null,
   getDisplayMatching = null
 }) {
-  const rect = windowBounds || displayBounds;
+  const regionRect =
+    sourceType === 'region' && region && typeof region.x === 'number' && typeof region.y === 'number'
+      ? region
+      : null;
+  const rect = windowBounds || regionRect || displayBounds;
   if (rect && typeof rect.x === 'number' && typeof rect.y === 'number' && typeof getDisplayMatching === 'function') {
     const matched = getDisplayMatching({
       x: Math.round(rect.x),
@@ -205,7 +211,8 @@ function resolveTargetDisplay({
     if (matched) return matched;
   }
 
-  const targetId = displayId ? String(displayId) : sourceId.startsWith('screen:') ? sourceId.split(':')[1] : '';
+  const resolvedDisplayId = displayId || (region && region.displayId ? String(region.displayId) : '');
+  const targetId = resolvedDisplayId ? String(resolvedDisplayId) : sourceId.startsWith('screen:') ? sourceId.split(':')[1] : '';
   if (targetId && Array.isArray(displays)) {
     const byId = displays.find((d) => String(d.id) === targetId);
     if (byId) return byId;
@@ -347,6 +354,168 @@ function buildPermissionsReport({
   };
 }
 
+function computeAnnotatorBounds({ sourceType = 'screen', region = null, displayObj = null } = {}) {
+  if (
+    sourceType === 'region' &&
+    region &&
+    typeof region.x === 'number' &&
+    typeof region.y === 'number' &&
+    region.width > 0 &&
+    region.height > 0
+  ) {
+    return {
+      x: Math.round(region.x),
+      y: Math.round(region.y),
+      width: Math.max(1, Math.round(region.width)),
+      height: Math.max(1, Math.round(region.height))
+    };
+  }
+  const b = displayObj && displayObj.bounds ? displayObj.bounds : { x: 0, y: 0, width: 1280, height: 800 };
+  return {
+    x: Math.round(b.x),
+    y: Math.round(b.y),
+    width: Math.max(1, Math.round(b.width)),
+    height: Math.max(1, Math.round(b.height))
+  };
+}
+
+const HOTKEY_ACTIONS = [
+  ['startStop', 'toggle-record'],
+  ['pauseResume', 'toggle-pause'],
+  ['chapterMarker', 'add-marker']
+];
+
+function registerHotkeysWithRegistry(hotkeys, registry, onAction) {
+  registry.unregisterAll();
+  const conflicts = [];
+  const failedAccels = [];
+  const normalized = {
+    startStop: String((hotkeys && hotkeys.startStop) || '').trim(),
+    pauseResume: String((hotkeys && hotkeys.pauseResume) || '').trim(),
+    chapterMarker: String((hotkeys && hotkeys.chapterMarker) || '').trim()
+  };
+
+  for (const [key, action] of HOTKEY_ACTIONS) {
+    const accel = normalized[key];
+    if (!accel) continue;
+    let ok = false;
+    try {
+      ok = Boolean(registry.register(accel, () => onAction(action)));
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      conflicts.push(key);
+      failedAccels.push(accel);
+    }
+  }
+
+  if (conflicts.length > 0) {
+    return {
+      ok: false,
+      hotkeys: normalized,
+      conflicts,
+      error: `Shortcut already in use or invalid: ${failedAccels.join(', ')}`
+    };
+  }
+  return { ok: true, hotkeys: normalized, conflicts: [] };
+}
+
+async function registerMp4Entry({ filePath, store, ffmpegService, thumbCacheDir, sourceName = 'Imported' }) {
+  const stat = fs.statSync(filePath);
+  const probe = await ffmpegService.probeMedia(filePath).catch(() => ({
+    durationSec: 0,
+    width: 0,
+    height: 0
+  }));
+  const id = `qc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  fs.mkdirSync(thumbCacheDir, { recursive: true });
+  const thumbPath = path.join(thumbCacheDir, `${id}.jpg`);
+  await ffmpegService.generateThumbnail(filePath, thumbPath).catch(() => null);
+
+  const entry = {
+    id,
+    filePath,
+    fileName: path.basename(filePath),
+    caseId: '',
+    createdAt: (stat.birthtime && stat.birthtime.getTime() > 0 ? stat.birthtime : stat.mtime).toISOString(),
+    durationSec: probe.durationSec || 0,
+    sizeBytes: stat.size,
+    width: probe.width || 0,
+    height: probe.height || 0,
+    sourceName,
+    sourceTitle: path.basename(filePath, path.extname(filePath)),
+    chapters: [],
+    thumbnailPath: fs.existsSync(thumbPath) ? thumbPath : ''
+  };
+  store.upsertRecording(entry);
+  return entry;
+}
+
+async function syncLibraryFolder({ store, ffmpegService, thumbCacheDir }) {
+  const saveFolder = store.getSettings().saveFolder;
+  if (!saveFolder || !fs.existsSync(saveFolder)) {
+    return store.listLibrary();
+  }
+  const existing = store.listLibrary();
+  const knownPaths = new Set(existing.map((item) => path.resolve(item.filePath)));
+
+  const files = fs.readdirSync(saveFolder);
+  for (const name of files) {
+    if (!/\.mp4$/i.test(name)) continue;
+    const fullPath = path.resolve(path.join(saveFolder, name));
+    if (knownPaths.has(fullPath)) continue;
+    try {
+      const st = fs.statSync(fullPath);
+      if (!st.isFile() || st.size === 0) continue;
+      await registerMp4Entry({
+        filePath: fullPath,
+        store,
+        ffmpegService,
+        thumbCacheDir,
+        sourceName: 'Save Folder'
+      });
+      knownPaths.add(fullPath);
+    } catch {
+      // Skip unreadable or incomplete files
+    }
+  }
+  return store.listLibrary();
+}
+
+async function importMp4Files({ filePaths = [], store, ffmpegService, thumbCacheDir }) {
+  const saveFolder = store.getSettings().saveFolder;
+  fs.mkdirSync(saveFolder, { recursive: true });
+  const imported = [];
+  for (const rawPath of filePaths) {
+    if (!rawPath || !/\.mp4$/i.test(rawPath) || !fs.existsSync(rawPath)) continue;
+    const srcPath = path.resolve(rawPath);
+    const baseName = path.basename(srcPath, path.extname(srcPath));
+    const destPath =
+      path.dirname(srcPath) === path.resolve(saveFolder)
+        ? srcPath
+        : store.uniqueFilePath(saveFolder, baseName, '.mp4');
+
+    if (destPath !== srcPath) {
+      await fs.promises.copyFile(srcPath, destPath);
+    }
+    const existing = store.listLibrary().find((i) => path.resolve(i.filePath) === path.resolve(destPath));
+    if (existing) {
+      imported.push(existing);
+      continue;
+    }
+    const entry = await registerMp4Entry({
+      filePath: destPath,
+      store,
+      ffmpegService,
+      thumbCacheDir,
+      sourceName: 'Imported'
+    });
+    imported.push(entry);
+  }
+  return imported;
+}
+
 module.exports = {
   PERMISSION_SETTINGS_URLS,
   RecordingLifecycleGuard,
@@ -356,6 +525,10 @@ module.exports = {
   resolveTargetDisplay,
   computeControlBarBounds,
   computeCountdownBounds,
+  computeAnnotatorBounds,
+  registerHotkeysWithRegistry,
+  syncLibraryFolder,
+  importMp4Files,
   isNewerVersion,
   checkForUpdates,
   buildPermissionsReport

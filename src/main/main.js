@@ -18,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const { LocalStore } = require('./store');
+const { LocalStore, DEFAULT_HOTKEYS } = require('./store');
 const nativeHelper = require('./native-helper');
 const ffmpegService = require('./ffmpeg-service');
 const {
@@ -29,6 +29,10 @@ const {
   resolveTargetDisplay,
   computeControlBarBounds,
   computeCountdownBounds,
+  computeAnnotatorBounds,
+  registerHotkeysWithRegistry,
+  syncLibraryFolder,
+  importMp4Files,
   checkForUpdates,
   buildPermissionsReport
 } = require('./backend-helpers');
@@ -46,6 +50,8 @@ let mainWindow = null;
 let bubbleWindow = null;
 let controlBarWindow = null;
 let countdownWindow = null;
+let regionSelectorWindow = null;
+let annotatorWindow = null;
 let tray = null;
 
 let isQuitting = false;
@@ -60,12 +66,21 @@ let activeExportController = null;
 let activeTargetDisplay = null;
 
 // Shared state for recording & floating windows
+let annotatorState = {
+  drawing: false,
+  tool: 'pen', // 'pen' | 'arrow' | 'box'
+  laserFade: false
+};
+
 let recordingState = {
   status: 'idle', // 'idle' | 'countdown' | 'recording' | 'paused' | 'finalizing'
   elapsedSec: 0,
   micMuted: false,
   cameraVisible: true,
-  cameraEnabled: false
+  cameraEnabled: false,
+  annotatorDrawing: false,
+  annotatorTool: 'pen',
+  annotatorLaserFade: false
 };
 
 let pendingDisplaySourceId = null;
@@ -447,6 +462,165 @@ function hideControlBar() {
   }
 }
 
+function broadcastAnnotatorState() {
+  recordingState.annotatorDrawing = annotatorState.drawing;
+  recordingState.annotatorTool = annotatorState.tool;
+  recordingState.annotatorLaserFade = annotatorState.laserFade;
+  if (annotatorWindow && !annotatorWindow.isDestroyed()) {
+    annotatorWindow.webContents.send('annotator:state', annotatorState);
+  }
+  if (controlBarWindow && !controlBarWindow.isDestroyed()) {
+    controlBarWindow.webContents.send('controlbar:state', recordingState);
+  }
+}
+
+function setAnnotatorDrawMode(drawing) {
+  annotatorState.drawing = Boolean(drawing);
+  if (annotatorWindow && !annotatorWindow.isDestroyed()) {
+    if (annotatorState.drawing) {
+      annotatorWindow.setIgnoreMouseEvents(false);
+      annotatorWindow.focus();
+    } else {
+      annotatorWindow.setIgnoreMouseEvents(true, { forward: true });
+    }
+  }
+  broadcastAnnotatorState();
+}
+
+function createOrShowAnnotatorWindow({ sourceType = 'screen', region = null, displayObj = null } = {}) {
+  const disp = displayObj || activeTargetDisplay || screen.getPrimaryDisplay();
+  const bounds = computeAnnotatorBounds({ sourceType, region, displayObj: disp });
+  annotatorState = { drawing: false, tool: annotatorState.tool || 'pen', laserFade: Boolean(annotatorState.laserFade) };
+
+  if (!annotatorWindow || annotatorWindow.isDestroyed()) {
+    annotatorWindow = new BrowserWindow({
+      ...bounds,
+      frame: false,
+      transparent: true,
+      hasShadow: false,
+      resizable: false,
+      movable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      backgroundColor: '#00000000',
+      webPreferences: {
+        preload: path.join(__dirname, '..', 'preload', 'annotator-preload.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        backgroundThrottling: false
+      }
+    });
+    // Must NOT have content protection so annotations composite directly into the captured video
+    annotatorWindow.setContentProtection(false);
+    annotatorWindow.setAlwaysOnTop(true, 'floating');
+    annotatorWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    annotatorWindow.setIgnoreMouseEvents(true, { forward: true });
+    annotatorWindow.loadFile(path.join(__dirname, '..', 'renderer', 'annotator.html'));
+    annotatorWindow.once('ready-to-show', () => {
+      if (annotatorWindow && !annotatorWindow.isDestroyed()) {
+        annotatorWindow.showInactive();
+        broadcastAnnotatorState();
+      }
+    });
+  } else {
+    annotatorWindow.setBounds(bounds);
+    annotatorWindow.setContentProtection(false);
+    annotatorWindow.setIgnoreMouseEvents(true, { forward: true });
+    annotatorWindow.showInactive();
+    broadcastAnnotatorState();
+  }
+}
+
+function hideAnnotatorWindow() {
+  annotatorState.drawing = false;
+  if (annotatorWindow && !annotatorWindow.isDestroyed()) {
+    annotatorWindow.setIgnoreMouseEvents(true, { forward: true });
+    annotatorWindow.webContents.send('annotator:command', { action: 'clear' });
+    annotatorWindow.hide();
+  }
+  broadcastAnnotatorState();
+}
+
+function openRegionSelector(displayId) {
+  const displays = screen.getAllDisplays();
+  const targetDisplay =
+    (displayId ? displays.find((d) => String(d.id) === String(displayId)) : null) ||
+    screen.getPrimaryDisplay();
+
+  if (regionSelectorWindow && !regionSelectorWindow.isDestroyed()) {
+    regionSelectorWindow.close();
+    regionSelectorWindow = null;
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (rect) => {
+      if (settled) return;
+      settled = true;
+      ipcMain.removeListener('region:confirm', onConfirm);
+      ipcMain.removeListener('region:cancel', onCancel);
+      if (regionSelectorWindow && !regionSelectorWindow.isDestroyed()) {
+        regionSelectorWindow.close();
+      }
+      regionSelectorWindow = null;
+      resolve(rect || null);
+    };
+
+    const onConfirm = (_, rect) => {
+      if (!rect || rect.width < 10 || rect.height < 10) {
+        finish(null);
+        return;
+      }
+      finish({
+        x: Math.round(rect.x),
+        y: Math.round(rect.y),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        displayId: String(targetDisplay.id),
+        scaleFactor: targetDisplay.scaleFactor || 1
+      });
+    };
+
+    const onCancel = () => finish(null);
+
+    ipcMain.once('region:confirm', onConfirm);
+    ipcMain.once('region:cancel', onCancel);
+
+    regionSelectorWindow = new BrowserWindow({
+      ...targetDisplay.bounds,
+      frame: false,
+      transparent: true,
+      hasShadow: false,
+      resizable: false,
+      movable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      backgroundColor: '#00000000',
+      webPreferences: {
+        preload: path.join(__dirname, '..', 'preload', 'region-selector-preload.js'),
+        contextIsolation: true,
+        nodeIntegration: false
+      }
+    });
+    regionSelectorWindow.setContentProtection(true);
+    regionSelectorWindow.setAlwaysOnTop(true, 'screen-saver');
+    regionSelectorWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    regionSelectorWindow.loadFile(path.join(__dirname, '..', 'renderer', 'region-selector.html'));
+    regionSelectorWindow.once('ready-to-show', () => {
+      if (regionSelectorWindow && !regionSelectorWindow.isDestroyed()) {
+        regionSelectorWindow.webContents.send('region:init', {
+          displayId: String(targetDisplay.id),
+          bounds: targetDisplay.bounds,
+          scaleFactor: targetDisplay.scaleFactor || 1
+        });
+        regionSelectorWindow.show();
+        regionSelectorWindow.focus();
+      }
+    });
+    regionSelectorWindow.on('closed', () => finish(null));
+  });
+}
+
 function showCountdownWindow(seconds = 3, targetDisplay = null) {
   if (countdownPromise) {
     return countdownPromise;
@@ -509,17 +683,10 @@ function showCountdownWindow(seconds = 3, targetDisplay = null) {
   return countdownPromise;
 }
 
-function registerGlobalHotkeys() {
-  globalShortcut.unregisterAll();
-  globalShortcut.register('CommandOrControl+Shift+R', () => {
-    sendRecordingCommand('toggle-record');
-  });
-  globalShortcut.register('CommandOrControl+Shift+P', () => {
-    sendRecordingCommand('toggle-pause');
-  });
-  globalShortcut.register('CommandOrControl+Shift+M', () => {
-    sendRecordingCommand('add-marker');
-  });
+function registerGlobalHotkeys(hotkeysOverride = null) {
+  const s = store ? store.getSettings() : null;
+  const hotkeys = hotkeysOverride || (s && s.hotkeys) || DEFAULT_HOTKEYS;
+  return registerHotkeysWithRegistry(hotkeys, globalShortcut, sendRecordingCommand);
 }
 
 async function checkAllPermissions() {
@@ -635,6 +802,25 @@ function setupIPC() {
     return updated;
   });
 
+  ipcMain.handle('settings:updateHotkeys', (_, hotkeys) => {
+    const prev = store.getSettings().hotkeys || { ...DEFAULT_HOTKEYS };
+    const result = registerGlobalHotkeys(hotkeys);
+    if (!result.ok) {
+      // Restore previous working hotkeys when a conflict occurs
+      registerGlobalHotkeys(prev);
+      return { ...result, hotkeys: prev };
+    }
+    const updated = store.updateSettings({ hotkeys: result.hotkeys });
+    return { ok: true, hotkeys: updated.hotkeys, conflicts: [] };
+  });
+
+  ipcMain.handle('settings:resetHotkeys', () => {
+    const defaults = { ...DEFAULT_HOTKEYS };
+    const result = registerGlobalHotkeys(defaults);
+    const updated = store.updateSettings({ hotkeys: defaults });
+    return { ...result, hotkeys: updated.hotkeys };
+  });
+
   ipcMain.handle('settings:pickSaveFolder', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
       title: 'Choose QuickCast Save Folder',
@@ -695,6 +881,10 @@ function setupIPC() {
     }));
   });
 
+  ipcMain.handle('capture:selectRegion', (_, displayId) => {
+    return openRegionSelector(displayId);
+  });
+
   ipcMain.handle('capture:getWindowInfo', (_, cgWindowId) => {
     return nativeHelper.getWindowInfo(cgWindowId);
   });
@@ -729,9 +919,11 @@ function setupIPC() {
 
     activeTargetDisplay = resolveTargetDisplay({
       sourceId: opts.sourceId || '',
+      sourceType: opts.sourceType || '',
       displayId: opts.displayId || '',
       displayBounds: opts.displayBounds || null,
       windowBounds,
+      region: opts.region || null,
       displays: screen.getAllDisplays(),
       primaryDisplay: screen.getPrimaryDisplay(),
       getDisplayMatching: (rect) => screen.getDisplayMatching(rect)
@@ -742,10 +934,18 @@ function setupIPC() {
       elapsedSec: 0,
       micMuted: Boolean(opts.micMuted),
       cameraEnabled: Boolean(opts.cameraEnabled),
-      cameraVisible: opts.cameraVisible !== false && Boolean(opts.cameraEnabled)
+      cameraVisible: opts.cameraVisible !== false && Boolean(opts.cameraEnabled),
+      annotatorDrawing: false,
+      annotatorTool: annotatorState.tool || 'pen',
+      annotatorLaserFade: Boolean(annotatorState.laserFade)
     };
     lifecycleGuard.setStatus(recordingState.status);
     createOrShowControlBar(activeTargetDisplay);
+    createOrShowAnnotatorWindow({
+      sourceType: opts.sourceType || 'screen',
+      region: opts.region || null,
+      displayObj: activeTargetDisplay
+    });
     if (opts.cameraEnabled) {
       createOrShowBubbleWindow({
         deviceId: opts.cameraDeviceId || '',
@@ -788,6 +988,7 @@ function setupIPC() {
     if (recordingState.status === 'idle' || recordingState.status === 'finalizing') {
       hideControlBar();
       hideBubbleWindow();
+      hideAnnotatorWindow();
       if (inputMonitor) {
         inputMonitor.stop();
         inputMonitor = null;
@@ -812,6 +1013,7 @@ function setupIPC() {
       lifecycleGuard.setStatus('finalizing');
       hideControlBar();
       hideBubbleWindow();
+      hideAnnotatorWindow();
       if (inputMonitor) {
         inputMonitor.stop();
         inputMonitor = null;
@@ -830,11 +1032,14 @@ function setupIPC() {
         const baseName = store.buildOutputBaseName(caseId, new Date());
         const mp4Path = store.uniqueFilePath(saveFolder, baseName, '.mp4');
 
+        const settings = store.getSettings();
         const probe = await ffmpegService.finalizeRecording({
           webmPath: sess.webmPath,
           mp4Path,
           chapters: chapters || [],
           quality: quality || '1080p',
+          fps: settings.fps || 30,
+          encoderMode: settings.encoderMode || 'auto',
           onProgress: emitProgress
         });
 
@@ -1015,6 +1220,24 @@ function setupIPC() {
     return true;
   });
 
+  ipcMain.handle('bubble:setPreview', (_, active, cfg = {}) => {
+    const s = store.getSettings();
+    const displayObj = cfg.displayId
+      ? screen.getAllDisplays().find((d) => String(d.id) === String(cfg.displayId)) || null
+      : null;
+    if (active) {
+      store.updateSettings({ bubbleVisible: true });
+      createOrShowBubbleWindow({
+        deviceId: cfg.deviceId || s.lastUsed.cameraDeviceId || '',
+        active: true,
+        displayObj
+      });
+    } else {
+      hideBubbleWindow();
+    }
+    return true;
+  });
+
   ipcMain.on('bubble:dragDelta', (_, { dx, dy }) => {
     if (!bubbleWindow || bubbleWindow.isDestroyed()) return;
     const b = bubbleWindow.getBounds();
@@ -1080,7 +1303,40 @@ function setupIPC() {
     controlBarWindow.setPosition(Math.round(b.x + dx), Math.round(b.y + dy));
   });
 
+  ipcMain.on('annotator:exitDraw', () => {
+    setAnnotatorDrawMode(false);
+  });
+
   ipcMain.on('controlbar:action', (_, action) => {
+    if (action === 'toggleDraw') {
+      setAnnotatorDrawMode(!annotatorState.drawing);
+      return;
+    }
+    if (typeof action === 'string' && action.startsWith('annotatorTool:')) {
+      const tool = action.split(':')[1];
+      if (tool === 'pen' || tool === 'arrow' || tool === 'box') {
+        annotatorState.tool = tool;
+        if (!annotatorState.drawing) {
+          setAnnotatorDrawMode(true);
+        } else {
+          broadcastAnnotatorState();
+        }
+      }
+      return;
+    }
+    if (action === 'annotatorLaser') {
+      annotatorState.laserFade = !annotatorState.laserFade;
+      broadcastAnnotatorState();
+      return;
+    }
+    if (action === 'annotatorUndo' || action === 'annotatorClear') {
+      if (annotatorWindow && !annotatorWindow.isDestroyed()) {
+        annotatorWindow.webContents.send('annotator:command', {
+          action: action === 'annotatorUndo' ? 'undo' : 'clear'
+        });
+      }
+      return;
+    }
     if (action === 'toggle-camera') {
       const s = store.getSettings();
       const nextVis = !s.bubbleVisible;
@@ -1102,7 +1358,27 @@ function setupIPC() {
   });
 
   // Library & sharing
-  ipcMain.handle('library:list', () => store.listLibrary());
+  ipcMain.handle('library:list', () =>
+    syncLibraryFolder({ store, ffmpegService, thumbCacheDir: getThumbCacheDir() })
+  );
+
+  ipcMain.handle('library:syncFolder', () =>
+    syncLibraryFolder({ store, ffmpegService, thumbCacheDir: getThumbCacheDir() })
+  );
+
+  ipcMain.handle('library:pickImportFiles', async () => {
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: 'Import MP4 Recordings',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'MP4 Video', extensions: ['mp4'] }]
+    });
+    if (res.canceled || !Array.isArray(res.filePaths)) return [];
+    return res.filePaths;
+  });
+
+  ipcMain.handle('library:importFiles', (_, filePaths) =>
+    importMp4Files({ filePaths, store, ffmpegService, thumbCacheDir: getThumbCacheDir() })
+  );
 
   ipcMain.handle('library:rename', (_, { id, newName, caseId }) => {
     return store.renameRecording(id, newName, caseId);
@@ -1145,6 +1421,10 @@ function setupIPC() {
   // Editor ffmpeg operations
   ipcMain.handle('editor:probe', (_, filePath) => ffmpegService.probeMedia(filePath));
 
+  ipcMain.handle('editor:getWaveform', (_, filePath, buckets = 160) =>
+    ffmpegService.getWaveform(filePath, buckets)
+  );
+
   ipcMain.handle('editor:detectSilences', (_, payload) => ffmpegService.detectSilences(payload));
 
   ipcMain.handle('editor:export', async (_, payload) => {
@@ -1157,6 +1437,7 @@ function setupIPC() {
     const controller = new AbortController();
     activeExportController = controller;
 
+    const settings = store.getSettings();
     let result;
     try {
       result = await ffmpegService.exportEditedVideo({
@@ -1168,6 +1449,8 @@ function setupIPC() {
         blurs,
         chapters,
         preset,
+        fps: settings.fps || 30,
+        encoderMode: settings.encoderMode || 'auto',
         signal: controller.signal,
         onProgress: (pct) => {
           if (mainWindow && !mainWindow.isDestroyed()) {

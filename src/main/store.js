@@ -53,6 +53,12 @@ const BUILTIN_PRESETS = [
   }
 ];
 
+const DEFAULT_HOTKEYS = {
+  startStop: 'CommandOrControl+Shift+R',
+  pauseResume: 'CommandOrControl+Shift+P',
+  chapterMarker: 'CommandOrControl+Shift+M'
+};
+
 function getDefaultSaveFolder() {
   return path.join(os.homedir(), 'Movies', 'QuickCast');
 }
@@ -71,9 +77,12 @@ function getDefaultSettings() {
     menuBarIcon: false,
     firstRunCompleted: false,
     silenceThresholdSec: 1.5,
+    fps: 30,
+    encoderMode: 'auto',
+    hotkeys: { ...DEFAULT_HOTKEYS },
     lastUsed: {
       presetId: 'tutorial',
-      captureMode: 'screen', // 'screen' | 'window'
+      captureMode: 'screen', // 'screen' | 'window' | 'region'
       sourceId: '',
       sourceName: '',
       quality: '1080p',
@@ -103,6 +112,7 @@ class LocalStore {
       return {
         ...def,
         ...loaded,
+        hotkeys: { ...DEFAULT_HOTKEYS, ...(loaded.hotkeys || {}) },
         lastUsed: { ...def.lastUsed, ...(loaded.lastUsed || {}) },
         customPresets: Array.isArray(loaded.customPresets) ? loaded.customPresets : []
       };
@@ -143,6 +153,15 @@ class LocalStore {
     };
     if (patch.lastUsed) {
       next.lastUsed = { ...this.settings.lastUsed, ...patch.lastUsed };
+    }
+    if (patch.hotkeys) {
+      next.hotkeys = { ...this.settings.hotkeys, ...patch.hotkeys };
+    }
+    if (next.fps !== undefined) {
+      next.fps = Number(next.fps) === 60 ? 60 : 30;
+    }
+    if (next.encoderMode !== undefined) {
+      next.encoderMode = next.encoderMode === 'cpu' ? 'cpu' : 'auto';
     }
     if (next.saveFolder) {
       fs.mkdirSync(next.saveFolder, { recursive: true });
@@ -401,6 +420,7 @@ function formatDurationHMS(seconds) {
 
 module.exports = {
   BUILTIN_PRESETS,
+  DEFAULT_HOTKEYS,
   LocalStore,
   getDefaultSaveFolder,
   formatDurationHMS
