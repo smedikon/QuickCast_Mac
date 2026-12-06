@@ -36,16 +36,18 @@ function runScreenshotCapture({
         (async () => {
           if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
-          // Ensure Full Screen mode is active
+          // Ensure Full Screen mode is active and wait for any async source refresh to settle
           const screenBtn = document.querySelector('#captureModeSeg button[data-mode="screen"]');
           if (screenBtn && !screenBtn.classList.contains('active')) {
             screenBtn.click();
-            await new Promise((r) => setTimeout(r, 300));
           }
+          await new Promise((r) => setTimeout(r, 600));
 
-          // Hide permission warning banner so main workbench looks clean and ready
-          const warnBanner = document.getElementById('permWarningBanner');
-          if (warnBanner) warnBanner.classList.add('hidden');
+          // Hide transient banners so main workbench looks clean and ready
+          ['permWarningBanner', 'audioWarningBanner', 'recordingProgressCard', 'librarySearchEmpty'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+          });
 
           // Sanitize microphone & camera dropdowns (no real USB IDs)
           const micSel = document.getElementById('micSelect');
@@ -64,41 +66,41 @@ function runScreenshotCapture({
             const g = c.getContext('2d');
             g.fillStyle = '#090B0E'; g.fillRect(0, 0, 480, 270);
             // Menu bar
-            g.fillStyle = '#16191F'; g.fillRect(0, 0, 480, 18);
-            g.fillStyle = '#5E6778'; g.fillRect(12, 6, 32, 6);
+            g.fillStyle = '#171A20'; g.fillRect(0, 0, 480, 18);
+            g.fillStyle = '#969CA8'; g.fillRect(12, 6, 32, 6);
             // App window
-            g.fillStyle = '#16191F'; g.fillRect(28, 30, 424, 214);
-            g.fillStyle = '#1E232C'; g.fillRect(28, 30, 424, 26);
-            g.fillStyle = '#F26457'; g.beginPath(); g.arc(44, 43, 3.5, 0, Math.PI * 2); g.fill();
-            g.fillStyle = '#E5AF36'; g.beginPath(); g.arc(56, 43, 3.5, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#171A20'; g.fillRect(28, 30, 424, 214);
+            g.fillStyle = '#1E222A'; g.fillRect(28, 30, 424, 26);
+            g.fillStyle = '#EF4444'; g.beginPath(); g.arc(44, 43, 3.5, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#F2B233'; g.beginPath(); g.arc(56, 43, 3.5, 0, Math.PI * 2); g.fill();
             g.fillStyle = '#57C885'; g.beginPath(); g.arc(68, 43, 3.5, 0, Math.PI * 2); g.fill();
             // Sidebar + code/content bars
-            g.fillStyle = '#11141A'; g.fillRect(28, 56, 108, 188);
+            g.fillStyle = '#090B0E'; g.fillRect(28, 56, 108, 188);
             g.fillStyle = accent; g.fillRect(42, 74, 72, 8);
-            g.fillStyle = '#2B303B'; g.fillRect(42, 94, 64, 7); g.fillRect(42, 110, 56, 7);
+            g.fillStyle = '#2D3139'; g.fillRect(42, 94, 64, 7); g.fillRect(42, 110, 56, 7);
             if (!isSecondary) {
-              g.fillStyle = '#76B2F5'; g.fillRect(156, 76, 140, 10);
-              g.fillStyle = '#2B303B';
+              g.fillStyle = '#68B5FA'; g.fillRect(156, 76, 140, 10);
+              g.fillStyle = '#2D3139';
               g.fillRect(156, 100, 260, 8);
               g.fillRect(156, 118, 220, 8);
               g.fillRect(156, 136, 240, 8);
-              g.fillStyle = '#1E232C'; g.fillRect(156, 162, 268, 64);
-              g.fillStyle = '#E5AF36'; g.fillRect(172, 178, 96, 8);
-              g.fillStyle = '#5E6778'; g.fillRect(172, 196, 190, 7);
+              g.fillStyle = '#1E222A'; g.fillRect(156, 162, 268, 64);
+              g.fillStyle = '#F2B233'; g.fillRect(172, 178, 96, 8);
+              g.fillStyle = '#969CA8'; g.fillRect(172, 196, 190, 7);
             } else {
               g.fillStyle = '#57C885'; g.fillRect(156, 76, 110, 10);
-              g.fillStyle = '#2B303B';
+              g.fillStyle = '#2D3139';
               g.fillRect(156, 102, 250, 54);
               g.fillRect(156, 168, 250, 54);
             }
-            g.fillStyle = '#9BA2B0'; g.font = '500 11px monospace';
+            g.fillStyle = '#969CA8'; g.font = '500 11px monospace';
             g.fillText(label, 12, 260);
             return c.toDataURL('image/png');
           };
 
           const grid = document.getElementById('sourcesGrid');
           if (grid) {
-            const thumb1 = makeDesktopThumb('2880x1800', '#76B2F5', false);
+            const thumb1 = makeDesktopThumb('2880x1800', '#68B5FA', false);
             const thumb2 = makeDesktopThumb('2560x1440', '#57C885', true);
             grid.innerHTML =
               '<button class="source-card active" type="button">' +
@@ -121,19 +123,19 @@ function runScreenshotCapture({
               cv.width = 480; cv.height = 270;
               const ctx = cv.getContext('2d');
               ctx.fillStyle = '#090B0E'; ctx.fillRect(0, 0, 480, 270);
-              ctx.fillStyle = '#16191F'; ctx.fillRect(20, 18, 440, 234);
-              ctx.fillStyle = '#1E232C'; ctx.fillRect(20, 18, 440, 30);
+              ctx.fillStyle = '#171A20'; ctx.fillRect(20, 18, 440, 234);
+              ctx.fillStyle = '#1E222A'; ctx.fillRect(20, 18, 440, 30);
               ctx.fillStyle = accent; ctx.fillRect(36, 66, 150, 12);
-              ctx.fillStyle = '#2B303B'; ctx.fillRect(36, 92, 310, 10); ctx.fillRect(36, 112, 240, 10);
-              ctx.fillStyle = '#11151C'; ctx.fillRect(36, 140, 408, 92);
-              ctx.fillStyle = '#9BA2B0'; ctx.font = '500 13px monospace';
+              ctx.fillStyle = '#2D3139'; ctx.fillRect(36, 92, 310, 10); ctx.fillRect(36, 112, 240, 10);
+              ctx.fillStyle = '#090B0E'; ctx.fillRect(36, 140, 408, 92);
+              ctx.fillStyle = '#969CA8'; ctx.font = '500 13px monospace';
               ctx.fillText(chip + '  ' + title, 48, 174);
               return cv.toDataURL('image/png');
             };
             const items = [
-              { file: 'ISSUE-4821 - QuickCast 2026-12-05 1042.mp4', dur: '00:42', caseId: 'ISSUE-4821', meta: '8.4 MB / 1920x1080', date: 'Dec 5, 10:42 AM', thumb: makeLibThumb('API 504 Retry Check', '#F26457', 'WINDOW') },
-              { file: 'PRJ-104 - Auth Flow Walkthrough.mp4', dur: '02:15', caseId: 'PRJ-104', meta: '21.6 MB / 1920x1080', date: 'Dec 4, 4:18 PM', thumb: makeLibThumb('OAuth PKCE Redirect Check', '#76B2F5', 'SCREEN + CAM') },
-              { file: 'QuickCast 2026-12-04 1618 - clip.mp4', dur: '00:14', caseId: '', meta: '2.1 MB / 1280x720', date: 'Dec 4, 2:05 PM', thumb: makeLibThumb('Scroll Threshold Regression', '#E5AF36', '720P COMPACT') }
+              { file: 'ISSUE-4821 - QuickCast 2026-12-05 1042.mp4', dur: '00:42', caseId: 'ISSUE-4821', meta: '8.4 MB / 1920x1080', date: 'Dec 5, 10:42 AM', thumb: makeLibThumb('API 504 Retry Check', '#EF4444', 'WINDOW') },
+              { file: 'PRJ-104 - Auth Flow Walkthrough.mp4', dur: '02:15', caseId: 'PRJ-104', meta: '21.6 MB / 1920x1080', date: 'Dec 4, 4:18 PM', thumb: makeLibThumb('OAuth PKCE Redirect Check', '#68B5FA', 'SCREEN + CAM') },
+              { file: 'QuickCast 2026-12-04 1618 - clip.mp4', dur: '00:14', caseId: '', meta: '2.1 MB / 1280x720', date: 'Dec 4, 2:05 PM', thumb: makeLibThumb('Scroll Threshold Regression', '#F2B233', '720P COMPACT') }
             ];
             libGrid.innerHTML = items.map(it => (
               '<div class="lib-card">' +
@@ -159,6 +161,10 @@ function runScreenshotCapture({
         })();
       `);
       await new Promise((r) => setTimeout(r, 350));
+      await mainWindow.webContents.executeJavaScript(`
+        document.querySelectorAll('.modal-backdrop').forEach(el => el.classList.add('hidden'));
+      `);
+      await new Promise((r) => setTimeout(r, 100));
       const mainShot = await mainWindow.webContents.capturePage();
       fs.writeFileSync(path.join(outDir, 'main-window-idle.png'), mainShot.toPNG());
 
@@ -207,18 +213,32 @@ function runScreenshotCapture({
       const recShot = await mainWindow.webContents.capturePage();
       fs.writeFileSync(path.join(outDir, 'main-window-recording.png'), recShot.toPNG());
 
-      // 5. Capture floating control bar in active recording state
+      // 5. Capture floating control bar in active recording state with Draw tools expanded
       setRecordingState({
         status: 'recording',
         elapsedSec: 42,
         micMuted: false,
         cameraEnabled: true,
-        cameraVisible: true
+        cameraVisible: true,
+        annotatorDrawing: true,
+        annotatorTool: 'pen',
+        annotatorLaserFade: false
       });
       createOrShowControlBar();
-      await new Promise((r) => setTimeout(r, 350));
       const barWin = getControlBarWindow();
       if (barWin && !barWin.isDestroyed()) {
+        const curB = barWin.getBounds();
+        barWin.setBounds({ ...curB, width: 936, height: 54 });
+        await new Promise((r) => setTimeout(r, 400));
+        await barWin.webContents.executeJavaScript(`
+          (() => {
+            const grp = document.getElementById('drawToolsGroup');
+            const drawBtn = document.getElementById('drawBtn');
+            if (grp) grp.classList.remove('hidden');
+            if (drawBtn) drawBtn.classList.add('active');
+          })();
+        `);
+        await new Promise((r) => setTimeout(r, 200));
         const barShot = await barWin.webContents.capturePage();
         fs.writeFileSync(path.join(outDir, 'floating-controlbar.png'), barShot.toPNG());
       }
@@ -232,28 +252,28 @@ function runScreenshotCapture({
           const g = c.getContext('2d');
           g.fillStyle = '#090B0E'; g.fillRect(0, 0, 1280, 720);
           // Window frame
-          g.fillStyle = '#16191F'; g.fillRect(48, 36, 1184, 648);
-          g.strokeStyle = '#2B303B'; g.lineWidth = 2; g.strokeRect(48, 36, 1184, 648);
+          g.fillStyle = '#171A20'; g.fillRect(48, 36, 1184, 648);
+          g.strokeStyle = '#2D3139'; g.lineWidth = 2; g.strokeRect(48, 36, 1184, 648);
           // Window titlebar
-          g.fillStyle = '#1E232C'; g.fillRect(48, 36, 1184, 44);
-          g.fillStyle = '#F26457'; g.beginPath(); g.arc(76, 58, 6, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#E5AF36'; g.beginPath(); g.arc(98, 58, 6, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#1E222A'; g.fillRect(48, 36, 1184, 44);
+          g.fillStyle = '#EF4444'; g.beginPath(); g.arc(76, 58, 6, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#F2B233'; g.beginPath(); g.arc(98, 58, 6, 0, Math.PI * 2); g.fill();
           g.fillStyle = '#57C885'; g.beginPath(); g.arc(120, 58, 6, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#ECEEF2'; g.font = '600 15px -apple-system, sans-serif';
+          g.fillStyle = '#EFF1F5'; g.font = '600 15px -apple-system, sans-serif';
           g.fillText('API Inspector — Checkout Service (ISSUE-4821)', 152, 63);
           // Sensitive token banner right inside Blur #1 region [0.06, 0.08, 0.30, 0.16]
-          g.fillStyle = '#11151C'; g.fillRect(88, 96, 356, 72);
-          g.fillStyle = '#9BA2B0'; g.font = '500 13px monospace';
+          g.fillStyle = '#090B0E'; g.fillRect(88, 96, 356, 72);
+          g.fillStyle = '#969CA8'; g.font = '500 13px monospace';
           g.fillText('Authorization: Bearer demo_secret_9821', 102, 124);
           g.fillText('Tenant: staging-sandbox-04', 102, 148);
           // Request / Response split panels
-          g.fillStyle = '#11151C'; g.fillRect(88, 192, 530, 456);
-          g.fillStyle = '#11151C'; g.fillRect(646, 192, 546, 456);
-          g.fillStyle = '#76B2F5'; g.font = '600 15px monospace';
+          g.fillStyle = '#090B0E'; g.fillRect(88, 192, 530, 456);
+          g.fillStyle = '#090B0E'; g.fillRect(646, 192, 546, 456);
+          g.fillStyle = '#68B5FA'; g.font = '600 15px monospace';
           g.fillText('POST /v2/checkout/retry', 114, 230);
-          g.fillStyle = '#F26457';
+          g.fillStyle = '#EF4444';
           g.fillText('504 Gateway Timeout (1,842 ms)', 672, 230);
-          g.fillStyle = '#9BA2B0'; g.font = '400 14px monospace';
+          g.fillStyle = '#969CA8'; g.font = '400 14px monospace';
           ['{', '  "orderId": "ord_94812",', '  "retryAttempt": 3,', '  "idempotencyKey": "idk_7721a"', '}'].forEach((ln, idx) => {
             g.fillText(ln, 114, 274 + idx * 28);
           });
@@ -332,12 +352,40 @@ function runScreenshotCapture({
           cvs.width = cvs.clientWidth;
           cvs.height = cvs.clientHeight;
           const ctx = cvs.getContext('2d');
+          const bx = cvs.width * 0.06;
+          const by = cvs.height * 0.12;
+          const bw = cvs.width * 0.30;
+          const bh = cvs.height * 0.13;
           ctx.fillStyle = 'rgba(21, 37, 56, 0.85)';
-          ctx.fillRect(cvs.width * 0.06, cvs.height * 0.12, cvs.width * 0.30, cvs.height * 0.13);
-          ctx.strokeStyle = '#76B2F5';
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.strokeStyle = '#68B5FA';
           ctx.lineWidth = 2;
           ctx.setLineDash([5, 3]);
-          ctx.strokeRect(cvs.width * 0.06, cvs.height * 0.12, cvs.width * 0.30, cvs.height * 0.13);
+          ctx.strokeRect(bx, by, bw, bh);
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#EFF1F5';
+          ctx.strokeStyle = '#68B5FA';
+          ctx.lineWidth = 1.5;
+          [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]].forEach(([hx, hy]) => {
+            ctx.fillRect(hx - 4, hy - 4, 8, 8);
+            ctx.strokeRect(hx - 4, hy - 4, 8, 8);
+          });
+
+          const wf = document.getElementById('timelineWaveformCanvas');
+          if (wf && wf.clientWidth > 0 && wf.clientHeight > 0) {
+            wf.width = wf.clientWidth;
+            wf.height = wf.clientHeight;
+            const wctx = wf.getContext('2d');
+            wctx.fillStyle = 'rgba(104, 181, 250, 0.38)';
+            const bars = 96;
+            const step = wf.width / bars;
+            const mid = wf.height / 2;
+            for (let i = 0; i < bars; i++) {
+              const amp = 0.2 + 0.65 * Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.13));
+              const h = Math.max(3, amp * (wf.height - 6));
+              wctx.fillRect(i * step + 1, mid - h / 2, Math.max(1.5, step - 2), h);
+            }
+          }
           document.querySelectorAll('.modal-backdrop').forEach(el => el.classList.add('hidden'));
         })();
       `);

@@ -62,6 +62,7 @@ module.exports = {
   ],
   mac: {
     category: 'public.app-category.productivity',
+    artifactName: '${productName}-${version}-${arch}.${ext}',
     icon: 'build/icon.icns',
     minimumSystemVersion: '13.0',
     target: [

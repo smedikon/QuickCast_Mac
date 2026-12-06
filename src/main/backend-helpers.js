@@ -221,7 +221,10 @@ function resolveTargetDisplay({
   return primaryDisplay || (Array.isArray(displays) ? displays[0] : null);
 }
 
-function computeControlBarBounds(displayObj, width = 536, height = 54) {
+const CONTROL_BAR_WIDTH_COLLAPSED = 596;
+const CONTROL_BAR_WIDTH_EXPANDED = 936;
+
+function computeControlBarBounds(displayObj, width = CONTROL_BAR_WIDTH_COLLAPSED, height = 54) {
   const wa = displayObj && (displayObj.workArea || displayObj.bounds) ? displayObj.workArea || displayObj.bounds : { x: 0, y: 0, width: 1280, height: 800 };
   return {
     x: Math.round(wa.x + (wa.width - width) / 2),
@@ -523,6 +526,8 @@ module.exports = {
   writeFileAtomic,
   listRecoverableSessions,
   resolveTargetDisplay,
+  CONTROL_BAR_WIDTH_COLLAPSED,
+  CONTROL_BAR_WIDTH_EXPANDED,
   computeControlBarBounds,
   computeCountdownBounds,
   computeAnnotatorBounds,
