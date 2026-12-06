@@ -309,12 +309,6 @@ test('v1.1.0 Feature 2, 3, 4: Live Camera Bubble preview, Customizable Hotkeys U
 test('v1.1.0 Feature 5: On-Screen Annotations in controlbar & annotator.html', async () => {
   const cbHtml = readRenderer('controlbar.html');
   assert.match(cbHtml, /id="drawBtn"/, 'controlbar.html must have Draw toggle button');
-  assert.match(cbHtml, /data-annotator-tool="pen"/, 'controlbar.html must have Pen tool');
-  assert.match(cbHtml, /data-annotator-tool="arrow"/, 'controlbar.html must have Arrow tool');
-  assert.match(cbHtml, /data-annotator-tool="box"/, 'controlbar.html must have Box tool');
-  assert.match(cbHtml, /id="laserBtn"/, 'controlbar.html must have Laser Fade toggle');
-  assert.match(cbHtml, /id="undoDrawBtn"/, 'controlbar.html must have Undo button');
-  assert.match(cbHtml, /id="clearDrawBtn"/, 'controlbar.html must have Clear button');
 
   const cbJs = readRenderer('controlbar.js');
   const sentActions = [];
@@ -340,17 +334,17 @@ test('v1.1.0 Feature 5: On-Screen Annotations in controlbar & annotator.html', a
   };
   vm.runInNewContext(cbJs, cbCtx);
   await getCbEl('drawBtn').click();
-  await getCbEl('laserBtn').click();
-  await getCbEl('undoDrawBtn').click();
-  await getCbEl('clearDrawBtn').click();
   assert.ok(sentActions.includes('toggleDraw'), 'drawBtn click sends toggleDraw');
-  assert.ok(sentActions.includes('annotatorLaser'), 'laserBtn click sends annotatorLaser');
-  assert.ok(sentActions.includes('annotatorUndo'), 'undoDrawBtn click sends annotatorUndo');
-  assert.ok(sentActions.includes('annotatorClear'), 'clearDrawBtn click sends annotatorClear');
   assert.ok(cbStateCb, 'controlbar.js registers onState');
 
   const annHtml = readRenderer('annotator.html');
   assert.match(annHtml, /annotator\.js/, 'annotator.html must load annotator.js');
+  assert.match(annHtml, /data-annotator-tool="pen"/, 'annotator.html must have Pen tool');
+  assert.match(annHtml, /data-annotator-tool="arrow"/, 'annotator.html must have Arrow tool');
+  assert.match(annHtml, /data-annotator-tool="box"/, 'annotator.html must have Box tool');
+  assert.match(annHtml, /id="laserBtn"/, 'annotator.html must have Laser Fade toggle');
+  assert.match(annHtml, /id="undoDrawBtn"/, 'annotator.html must have Undo button');
+  assert.match(annHtml, /id="clearDrawBtn"/, 'annotator.html must have Clear button');
   const annJs = readRenderer('annotator.js');
   let exitCalled = false;
   let annCmdCb = null;
@@ -359,6 +353,7 @@ test('v1.1.0 Feature 5: On-Screen Annotations in controlbar & annotator.html', a
   const annCtx = {
     document: {
       getElementById: () => annCanvas,
+      querySelectorAll: () => [],
       addEventListener: (ev, cb) => {
         annWinListeners[ev] = annWinListeners[ev] || [];
         annWinListeners[ev].push(cb);

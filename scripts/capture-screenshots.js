@@ -44,10 +44,12 @@ function runScreenshotCapture({
           await new Promise((r) => setTimeout(r, 600));
 
           // Hide transient banners so main workbench looks clean and ready
-          ['permWarningBanner', 'audioWarningBanner', 'recordingProgressCard', 'librarySearchEmpty'].forEach((id) => {
+          ['welcomeBanner', 'permWarningBanner', 'audioWarningBanner', 'recordingProgressCard', 'librarySearchEmpty'].forEach((id) => {
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
           });
+          const fnPreview = document.getElementById('filenamePreview');
+          if (fnPreview) fnPreview.textContent = 'QuickCast 2026-12-05 1042.mp4';
 
           // Sanitize microphone & camera dropdowns (no real USB IDs)
           const micSel = document.getElementById('micSelect');
@@ -199,6 +201,8 @@ function runScreenshotCapture({
         (() => {
           document.querySelectorAll('.modal-backdrop').forEach(el => el.classList.add('hidden'));
           document.getElementById('caseIdInput').value = 'ISSUE-4821';
+          const fnPreview = document.getElementById('filenamePreview');
+          if (fnPreview) fnPreview.textContent = 'ISSUE-4821 - QuickCast 2026-12-05 1042.mp4';
           document.getElementById('tallyAperture').setAttribute('data-state', 'recording');
           document.getElementById('liveStateLabel').textContent = 'Recording';
           document.getElementById('liveTimerText').textContent = '00:42';
@@ -213,32 +217,21 @@ function runScreenshotCapture({
       const recShot = await mainWindow.webContents.capturePage();
       fs.writeFileSync(path.join(outDir, 'main-window-recording.png'), recShot.toPNG());
 
-      // 5. Capture floating control bar in active recording state with Draw tools expanded
+      // 5. Capture compact floating control bar in active recording state
       setRecordingState({
         status: 'recording',
         elapsedSec: 42,
         micMuted: false,
         cameraEnabled: true,
         cameraVisible: true,
-        annotatorDrawing: true,
+        annotatorDrawing: false,
         annotatorTool: 'pen',
         annotatorLaserFade: false
       });
       createOrShowControlBar();
       const barWin = getControlBarWindow();
       if (barWin && !barWin.isDestroyed()) {
-        const curB = barWin.getBounds();
-        barWin.setBounds({ ...curB, width: 936, height: 54 });
         await new Promise((r) => setTimeout(r, 400));
-        await barWin.webContents.executeJavaScript(`
-          (() => {
-            const grp = document.getElementById('drawToolsGroup');
-            const drawBtn = document.getElementById('drawBtn');
-            if (grp) grp.classList.remove('hidden');
-            if (drawBtn) drawBtn.classList.add('active');
-          })();
-        `);
-        await new Promise((r) => setTimeout(r, 200));
         const barShot = await barWin.webContents.capturePage();
         fs.writeFileSync(path.join(outDir, 'floating-controlbar.png'), barShot.toPNG());
       }

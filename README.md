@@ -1,6 +1,8 @@
 # QuickCast for macOS — Free, Local Screen & Camera Recorder
 
-**QuickCast** (`v1.1.0`) is a free, open-source, 100% local desktop screen and camera recorder for **macOS 13 Ventura and later** (Universal app for both **Apple silicon** and **Intel** Macs). Record bug reports, product demos, and walkthroughs with a custom region selector, live camera bubble preview, on-screen drawing annotations, customizable global hotkeys, 60 fps hardware-accelerated capture, and a built-in non-destructive MP4 and GIF editor.
+> **Looking for Windows?** Check out **[QuickCast for Windows](https://github.com/smedikon/QuickCast)** ([Windows Live Docs](https://smedikon.github.io/QuickCast/)).
+
+**QuickCast** (`v1.1.1`) is a free, open-source, 100% local desktop screen and camera recorder for **macOS 13 Ventura and later** (Universal app for both **Apple silicon** and **Intel** Macs). Record bug reports, product demos, and walkthroughs with a custom region selector, live camera bubble preview, on-screen drawing annotations (4 colors + Laser Fade), customizable global hotkeys, 60 fps hardware-accelerated capture, and a built-in non-destructive MP4 and GIF editor.
 
 No accounts, no cloud uploads, no telemetry, and zero network calls — everything stays on your Mac.
 
@@ -8,26 +10,26 @@ No accounts, no cloud uploads, no telemetry, and zero network calls — everythi
 
 ## Downloads & Documentation
 
-- **[Download Installer (`.dmg`)](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg)** — 1-click universal macOS disk image (`v1.1.0`)
-- **[Download App Archive (`.zip`)](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.zip)** — 1-click universal macOS zip archive (`v1.1.0`)
+- **[Download Installer (`.dmg`)](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.dmg)** — 1-click universal macOS disk image (`v1.1.1`)
+- **[Download App Archive (`.zip`)](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.zip)** — 1-click universal macOS zip archive (`v1.1.1`)
 - **[Live Website & Interactive Docs](https://smedikon.github.io/QuickCast_Mac/)** — download QuickCast, copy install commands, preview the workbench, and browse workflows
 - **[Full User Guide (`docs/DOCUMENTATION.md`)](docs/DOCUMENTATION.md)** — screenshots of every view, architecture and workflow diagrams, macOS permissions walkthrough, feature reference, and usage playbooks
 - **[Design System (`DESIGN.md`)](DESIGN.md)** & **[Contributing Guide (`CONTRIBUTING.md`)](CONTRIBUTING.md)** & **[MIT License](LICENSE)**
 
 ---
 
-## What's New in v1.1.0
+## What's New in v1.1.0 / v1.1.1
 
 1. **Custom Region Capture**: Choose **Full Display**, **App Window**, or **Region** on the capture deck to drag-select any area of your screen with live width and height dimensions (`Esc` to cancel, Enter or mouse release to confirm).
 2. **Live Pre-Recording Camera Bubble Preview**: Turning Camera **ON** opens the draggable circular webcam bubble right away so you can frame and position it before pressing Record, and keeps its exact position when recording begins.
-3. **Customizable Global Hotkeys**: Rebind Start/Stop, Pause/Resume, and Chapter Marker shortcuts in **Settings** with conflict detection and one-click **Reset Defaults**.
-4. **60 fps & VideoToolbox Hardware Encoding**: Switch between **30 fps** and **60 fps** right on the recording deck, and choose **Auto (VideoToolbox)** hardware encoding or **CPU** software encoding in **Settings** with automatic fallback if hardware encoding is unavailable.
-5. **On-Screen Annotations While Recording**: Toggle **Draw** on the floating control bar to sketch directly over your screen with **Pen**, **Arrow**, or **Box** (persistent until cleared), or enable **Laser Fade** for strokes that fade out automatically. Includes **Undo**, **Clear**, and `Esc` (or clicking **Draw** again) to return to click-through mode.
-6. **Editor & Library Upgrades**:
+3. **Customizable Global Hotkeys**: Rebind Start/Stop (`Cmd+Shift+R`), Pause/Resume (`Cmd+Shift+P`), Chapter Marker (`Cmd+Shift+M`), and Draw Mode (`Cmd+Shift+D`) shortcuts in **Settings** with conflict detection and **Reset Defaults**.
+4. **60 fps & VideoToolbox Hardware Encoding**: Switch between **30 fps** and **60 fps** right on the recording deck (or set your default in Settings), and choose **Auto (VideoToolbox)** hardware encoding or **CPU** software encoding with automatic fallback.
+5. **On-Screen Annotations While Recording**: Press `Cmd+Shift+D` or click **Draw** on the floating control bar to open the bottom annotation toolbar with **Pen**, **Arrow**, **Box**, **4 color swatches** (Amber, Red, Blue, White), **Laser Fade** auto-fading strokes, **Undo**, **Clear**, and **Done (`Esc`)**.
+6. **Editor, Library & Welcome Guide Upgrades**:
    - **Audio Waveform & Hover Timecode**: See audio amplitude peaks directly on the timeline and hover anywhere to preview the exact timestamp.
-   - **Unsaved-Edits Guard**: Prompts for confirmation before leaving the Editor if you have unexported trims, cuts, or blur regions.
-   - **Interactive Blur Move & Resize**: Drag to reposition or resize placed blur boxes directly on the video preview.
-   - **Save Folder Auto-Sync & Import MP4**: Automatically discovers existing `.mp4` files in your Save Folder, plus an **Import MP4** button and drag-and-drop `.mp4` support into the Library and Editor.
+   - **Set In / Set Out & Copy File Path**: Stamp Cut Start/End directly from the playhead, or copy the `.mp4` path straight from the Editor header.
+   - **Interactive Blur Move & Resize + Unsaved Guard**: Drag to reposition or resize placed blur boxes on the preview, with confirmation before leaving unexported edits.
+   - **Save Folder Sync & Import MP4**: Click **Sync & Refresh** or **Import MP4** (or drag-and-drop `.mp4` files into Library/Editor), plus a dismissible 3-step **Welcome guide** and live filename preview.
 
 ---
 
@@ -51,8 +53,8 @@ No accounts, no cloud uploads, no telemetry, and zero network calls — everythi
 
 ### Option 1: 1-Click Direct Download (`.dmg` or `.zip`)
 
-- **Disk Image**: [Download `QuickCast-1.1.0-universal.dmg`](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg), double-click to mount, and drag **QuickCast** into **Applications**.
-- **Zip Archive**: [Download `QuickCast-1.1.0-universal.zip`](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.zip), double-click to extract, and move **QuickCast.app** into **Applications**.
+- **Disk Image**: [Download `QuickCast-1.1.1-universal.dmg`](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.dmg), double-click to mount, and drag **QuickCast** into **Applications**.
+- **Zip Archive**: [Download `QuickCast-1.1.1-universal.zip`](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.zip), double-click to extract, and move **QuickCast.app** into **Applications**.
 
 ### Option 2: Homebrew
 

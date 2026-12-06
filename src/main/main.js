@@ -91,6 +91,13 @@ function sendRecordingCommand(action) {
   if (action === 'toggle-record' && !lifecycleGuard.canToggleRecord()) {
     return false;
   }
+  if (action === 'toggle-draw') {
+    if (recordingState.status === 'recording' || recordingState.status === 'paused') {
+      setAnnotatorDrawMode(!annotatorState.drawing);
+      return true;
+    }
+    return false;
+  }
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('recording:command', { action });
     return true;
@@ -420,8 +427,7 @@ function hideBubbleWindow() {
 
 function createOrShowControlBar(targetDisplay = null) {
   const disp = targetDisplay || activeTargetDisplay || screen.getPrimaryDisplay();
-  const width = annotatorState.drawing ? CONTROL_BAR_WIDTH_EXPANDED : CONTROL_BAR_WIDTH_COLLAPSED;
-  const bounds = computeControlBarBounds(disp, width, 54);
+  const bounds = computeControlBarBounds(disp, CONTROL_BAR_WIDTH_COLLAPSED, 54);
 
   if (!controlBarWindow || controlBarWindow.isDestroyed()) {
     controlBarWindow = new BrowserWindow({
@@ -485,17 +491,6 @@ function setAnnotatorDrawMode(drawing) {
       annotatorWindow.focus();
     } else {
       annotatorWindow.setIgnoreMouseEvents(true, { forward: true });
-    }
-  }
-  if (controlBarWindow && !controlBarWindow.isDestroyed()) {
-    const cur = controlBarWindow.getBounds();
-    const targetWidth = annotatorState.drawing ? CONTROL_BAR_WIDTH_EXPANDED : CONTROL_BAR_WIDTH_COLLAPSED;
-    if (cur.width !== targetWidth) {
-      const disp = screen.getDisplayMatching(cur) || activeTargetDisplay || screen.getPrimaryDisplay();
-      const wa = (disp && (disp.workArea || disp.bounds)) || { x: 0, y: 0, width: 1280, height: 800 };
-      const centerX = cur.x + cur.width / 2;
-      const clampedX = Math.max(wa.x + 8, Math.min(wa.x + wa.width - targetWidth - 8, Math.round(centerX - targetWidth / 2)));
-      controlBarWindow.setBounds({ x: clampedX, y: cur.y, width: targetWidth, height: cur.height });
     }
   }
   broadcastAnnotatorState();

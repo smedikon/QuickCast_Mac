@@ -1,7 +1,8 @@
-# QuickCast for macOS — User & Architecture Guide (`v1.1.0`)
+# QuickCast for macOS — User & Architecture Guide (`v1.1.1`)
 
 > **100% Local, Zero-Network Screen & Camera Recorder for macOS 13+**  
-> Universal app (`Apple silicon` + `Intel`) · 30 fps & 60 fps · VideoToolbox hardware acceleration · Non-destructive MP4 & GIF Editor
+> Universal app (`Apple silicon` + `Intel`) · 30 fps & 60 fps · VideoToolbox hardware acceleration · Non-destructive MP4 & GIF Editor  
+> **Looking for Windows?** See **[QuickCast for Windows](https://github.com/smedikon/QuickCast)** ([Windows Docs](https://smedikon.github.io/QuickCast/)).
 
 ---
 
@@ -71,8 +72,8 @@ Everything runs locally on your Mac—no external cloud servers, no telemetry, a
 
 ### Option 1: 1-Click Direct Download (Recommended)
 
-- **Universal `.dmg` Installer**: [Download `QuickCast-1.1.0-universal.dmg`](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg) — double-click to mount and drag **QuickCast.app** into **Applications**.
-- **Universal `.zip` Archive**: [Download `QuickCast-1.1.0-universal.zip`](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.zip) — double-click to extract and move **QuickCast.app** into **Applications**.
+- **Universal `.dmg` Installer**: [Download `QuickCast-1.1.1-universal.dmg`](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.dmg) — double-click to mount and drag **QuickCast.app** into **Applications**.
+- **Universal `.zip` Archive**: [Download `QuickCast-1.1.1-universal.zip`](https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.zip) — double-click to extract and move **QuickCast.app** into **Applications**.
 
 ### Option 2: Homebrew Cask
 

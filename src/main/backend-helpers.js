@@ -385,7 +385,8 @@ function computeAnnotatorBounds({ sourceType = 'screen', region = null, displayO
 const HOTKEY_ACTIONS = [
   ['startStop', 'toggle-record'],
   ['pauseResume', 'toggle-pause'],
-  ['chapterMarker', 'add-marker']
+  ['chapterMarker', 'add-marker'],
+  ['toggleDraw', 'toggle-draw']
 ];
 
 function registerHotkeysWithRegistry(hotkeys, registry, onAction) {
@@ -395,7 +396,8 @@ function registerHotkeysWithRegistry(hotkeys, registry, onAction) {
   const normalized = {
     startStop: String((hotkeys && hotkeys.startStop) || '').trim(),
     pauseResume: String((hotkeys && hotkeys.pauseResume) || '').trim(),
-    chapterMarker: String((hotkeys && hotkeys.chapterMarker) || '').trim()
+    chapterMarker: String((hotkeys && hotkeys.chapterMarker) || '').trim(),
+    toggleDraw: String((hotkeys && hotkeys.toggleDraw) || '').trim()
   };
 
   for (const [key, action] of HOTKEY_ACTIONS) {

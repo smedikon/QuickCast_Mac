@@ -4,17 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'; font-src 'self'; img-src 'self' https://smedikon.github.io data:;">
-  <title>QuickCast for macOS v1.1.0: Local Screen &amp; Camera Recorder</title>
+  <title>QuickCast for macOS v1.1.1: Local Screen &amp; Camera Recorder</title>
   <meta name="description" content="Free, open-source, 100% local screen and camera recorder for macOS 13+ with custom region capture, 60 fps VideoToolbox encoding, live annotations, and a non-destructive MP4/GIF editor.">
   <link rel="canonical" href="https://smedikon.github.io/QuickCast_Mac/">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <meta property="og:title" content="QuickCast for macOS v1.1.0: Local Screen &amp; Camera Recorder">
+  <meta property="og:title" content="QuickCast for macOS v1.1.1: Local Screen &amp; Camera Recorder">
   <meta property="og:description" content="Record displays, windows, custom regions, webcam bubble, and system audio locally into universal MP4s with live annotations, audio waveform editing, timed blur, and GIF export.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://smedikon.github.io/QuickCast_Mac/">
   <meta property="og:image" content="https://smedikon.github.io/QuickCast_Mac/screenshots/main-window-idle.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="QuickCast for macOS v1.1.0">
+  <meta name="twitter:title" content="QuickCast for macOS v1.1.1">
   <meta name="twitter:description" content="Free, 100% local screen and camera recorder for macOS 13+ with custom region capture, 60 fps, live annotations, and MP4/GIF editing.">
   <meta name="twitter:image" content="https://smedikon.github.io/QuickCast_Mac/screenshots/main-window-idle.png">
   <link rel="stylesheet" href="./site.css">
@@ -25,9 +25,9 @@
     "name": "QuickCast for macOS",
     "operatingSystem": "macOS 13+",
     "applicationCategory": "MultimediaApplication",
-    "softwareVersion": "1.1.0",
+    "softwareVersion": "1.1.1",
     "license": "https://opensource.org/licenses/MIT",
-    "downloadUrl": "https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg",
+    "downloadUrl": "https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.dmg",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -64,6 +64,8 @@
 
       <div class="header-actions">
         <input id="docFilter" class="filter-input" type="search" placeholder="Search docs…" aria-label="Search documentation sections">
+        <a class="btn btn-compact" href="https://smedikon.github.io/QuickCast/">Windows version</a>
+        <a class="btn btn-primary btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.dmg">Download .dmg</a>
         <a class="btn btn-compact" href="https://github.com/smedikon/QuickCast_Mac">GitHub</a>
       </div>
     </div>
@@ -72,36 +74,74 @@
   <div id="pageShell" class="page-shell">
     <aside id="docSidebar" class="doc-sidebar" aria-label="Documentation navigation">
       <div>
-        <h2 class="sidebar-group-title">Sections</h2>
-        <nav class="sidebar-nav">
-          <a class="sidebar-link active" href="#top">Overview</a>
-          <a class="sidebar-link" href="#sec-whats-new">What's New in v1.1.0</a>
-          <a class="sidebar-link" href="#sec-install">Install &amp; Permissions</a>
-          <a class="sidebar-link" href="#sec-arch">Local Pipeline</a>
-          <a class="sidebar-link" href="#sec-playbooks">5 Workflows</a>
-          <a class="sidebar-link" href="#sec-shortcuts">Hotkeys &amp; Specs</a>
-        </nav>
+        <div class="sidebar-head">
+          <h2 class="sidebar-group-title" style="margin:0;padding:0;">Contents</h2>
+          <button id="btnToggleAllNav" class="sidebar-toggle-all" type="button">Expand all</button>
+        </div>
+
+        <details class="nav-group" open>
+          <summary class="nav-group-summary">
+            <span>Getting started</span>
+            <span class="nav-group-meta">
+              <span class="nav-group-count">3</span>
+              <svg class="nav-group-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6,4 10,8 6,12"></polyline></svg>
+            </span>
+          </summary>
+          <div class="nav-group-links">
+            <a class="sidebar-link active" href="#top">Overview and UI</a>
+            <a class="sidebar-link" href="#sec-whats-new">What's new in v1.1</a>
+            <a class="sidebar-link" href="#sec-install">Install &amp; Permissions</a>
+          </div>
+        </details>
+
+        <details class="nav-group">
+          <summary class="nav-group-summary">
+            <span>Recording &amp; editing</span>
+            <span class="nav-group-meta">
+              <span class="nav-group-count">2</span>
+              <svg class="nav-group-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6,4 10,8 6,12"></polyline></svg>
+            </span>
+          </summary>
+          <div class="nav-group-links">
+            <a class="sidebar-link" href="#sec-arch">Local pipeline</a>
+            <a class="sidebar-link" href="#sec-shortcuts">Hotkeys &amp; Specs</a>
+          </div>
+        </details>
+
+        <details class="nav-group">
+          <summary class="nav-group-summary">
+            <span>Workflows &amp; links</span>
+            <span class="nav-group-meta">
+              <span class="nav-group-count">2</span>
+              <svg class="nav-group-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6,4 10,8 6,12"></polyline></svg>
+            </span>
+          </summary>
+          <div class="nav-group-links">
+            <a class="sidebar-link" href="#sec-playbooks">5 Practical Workflows</a>
+            <a class="sidebar-link" href="https://smedikon.github.io/QuickCast/">Windows Documentation</a>
+          </div>
+        </details>
       </div>
 
       <div class="sidebar-downloads">
         <h2 class="sidebar-group-title">Direct Downloads</h2>
-        <a class="btn btn-primary btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg">Download .dmg (v1.1.0)</a>
-        <a class="btn btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.zip">Download .zip (v1.1.0)</a>
+        <a class="btn btn-primary btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.dmg">Download .dmg (v1.1.1)</a>
+        <a class="btn btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.zip">Download .zip (v1.1.1)</a>
       </div>
     </aside>
 
     <main id="main" class="container">
       <section id="top" class="hero-workbench" aria-label="Product overview and preview">
         <div class="hero-copy">
-          <span class="hero-badge">v1.1.0 Universal (Apple silicon + Intel)</span>
+          <span class="hero-badge">v1.1.1 Universal (Apple silicon + Intel)</span>
           <h1 class="hero-title">Local Mac screen and camera recorder.</h1>
           <p class="hero-lead">
             Record full displays, windows, or custom regions at 30 or 60 fps with live camera preview, on-screen annotations, and a built-in MP4 and GIF editor.
           </p>
 
           <div class="hero-cta-row">
-            <a class="btn btn-primary" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg">Download .dmg</a>
-            <a class="btn" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.zip">Download .zip</a>
+            <a class="btn btn-primary" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.dmg">Download .dmg</a>
+            <a class="btn" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.zip">Download .zip</a>
             <a class="btn" href="https://github.com/smedikon/QuickCast_Mac">View Source</a>
           </div>
 
@@ -179,7 +219,7 @@
             </article>
             <article class="feature-card">
               <h3 class="feature-card-title">On-Screen Annotations</h3>
-              <p class="feature-card-desc">Click Draw on the floating bar for Pen, Arrow, Box, or Laser Fade strokes, with Undo, Clear, and Esc click-through.</p>
+              <p class="feature-card-desc">Press Cmd+Shift+D or click Draw for Pen, Arrow, Box, or Laser Fade strokes with 4 color swatches, Undo, Clear, and Esc click-through.</p>
             </article>
             <article class="feature-card">
               <h3 class="feature-card-title">60 fps &amp; VideoToolbox</h3>
@@ -187,11 +227,11 @@
             </article>
             <article class="feature-card">
               <h3 class="feature-card-title">Customizable Hotkeys</h3>
-              <p class="feature-card-desc">Rebind Start/Stop, Pause/Resume, and Chapter Marker shortcuts in Settings with conflict checks and Reset Defaults.</p>
+              <p class="feature-card-desc">Rebind Start/Stop, Pause/Resume, Chapter Marker, and Draw shortcuts in Settings with conflict checks and Reset Defaults.</p>
             </article>
             <article class="feature-card">
               <h3 class="feature-card-title">Editor &amp; Library Upgrades</h3>
-              <p class="feature-card-desc">Timeline audio waveform, hover timecode, unsaved-edits guard, draggable/resizable blur boxes, Save Folder auto-sync, and Import/Drop MP4.</p>
+              <p class="feature-card-desc">Audio waveform, hover timecode, Set In/Out cut buttons, Copy file path, draggable blur handles, Sync &amp; Refresh, and Import/Drop MP4.</p>
             </article>
           </div>
         </section>
@@ -213,8 +253,8 @@
                     <p class="method-desc">Drag QuickCast.app into Applications.</p>
                   </div>
                   <div class="hero-cta-row">
-                    <a class="btn btn-primary btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg">QuickCast-1.1.0-universal.dmg</a>
-                    <a class="btn btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.zip">QuickCast-1.1.0-universal.zip</a>
+                    <a class="btn btn-primary btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.dmg">QuickCast-1.1.1-universal.dmg</a>
+                    <a class="btn btn-compact" href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.zip">QuickCast-1.1.1-universal.zip</a>
                   </div>
                 </div>
 
@@ -360,8 +400,8 @@ Chapters:
                   </thead>
                   <tbody>
                     <tr>
-                      <td><kbd>⌘⇧R</kbd> / <kbd>⌘⇧P</kbd> / <kbd>⌘⇧M</kbd></td>
-                      <td>Start/Stop, Pause continuous MP4, or drop Chapter</td>
+                      <td><kbd>⌘⇧R</kbd> / <kbd>⌘⇧P</kbd> / <kbd>⌘⇧M</kbd> / <kbd>⌘⇧D</kbd></td>
+                      <td>Start/Stop, Pause continuous MP4, drop Chapter, or toggle Draw</td>
                       <td>Customizable in Settings with conflict detection</td>
                     </tr>
                     <tr>
@@ -401,14 +441,15 @@ Chapters:
       </div>
       <div class="footer-links">
         <a href="https://github.com/smedikon/QuickCast_Mac">GitHub</a>
+        <a href="https://smedikon.github.io/QuickCast/">Windows Docs</a>
         <a href="https://github.com/smedikon/QuickCast_Mac/blob/main/docs/DOCUMENTATION.md">Full Guide</a>
-        <a href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.dmg">Download .dmg</a>
-        <a href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.0-universal.zip">Download .zip</a>
+        <a href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.dmg">Download .dmg</a>
+        <a href="https://github.com/smedikon/QuickCast_Mac/releases/latest/download/QuickCast-1.1.1-universal.zip">Download .zip</a>
         <a href="https://github.com/smedikon/QuickCast_Mac/blob/main/LICENSE">MIT License</a>
       </div>
     </div>
     <div class="footer-meta">
-      QuickCast v1.1.0 Universal (Apple silicon + Intel) · 100% Local macOS Screen &amp; Camera Recorder
+      QuickCast v1.1.1 Universal (Apple silicon + Intel) · 100% Local macOS Screen &amp; Camera Recorder
     </div>
   </footer>
 
@@ -524,6 +565,16 @@ Chapters:
           link.classList.add('active');
         });
       });
+
+      const navGroups = Array.from(document.querySelectorAll('.nav-group'));
+      const toggleAllBtn = document.getElementById('btnToggleAllNav');
+      if (toggleAllBtn && navGroups.length > 0) {
+        toggleAllBtn.addEventListener('click', () => {
+          const allOpen = navGroups.every((g) => g.open);
+          navGroups.forEach((g) => { g.open = !allOpen; });
+          toggleAllBtn.textContent = allOpen ? 'Expand all' : 'Collapse all';
+        });
+      }
 
       const cmdText = document.getElementById('installCmdText');
       const copyBtn = document.getElementById('copyInstallBtn');

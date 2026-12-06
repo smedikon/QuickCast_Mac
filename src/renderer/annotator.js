@@ -1,10 +1,15 @@
 (function () {
   const canvas = document.getElementById('annotatorCanvas');
   const ctx = canvas.getContext('2d');
+  const laserBtn = document.getElementById('laserBtn');
+  const undoDrawBtn = document.getElementById('undoDrawBtn');
+  const clearDrawBtn = document.getElementById('clearDrawBtn');
+  const doneDrawBtn = document.getElementById('doneDrawBtn');
 
   let state = {
     drawing: false,
     tool: 'pen',
+    colorToken: '--color-accent',
     laserFade: false
   };
   let strokes = [];
@@ -23,16 +28,33 @@
     render();
   }
 
-  function getStrokeColor() {
+  function resolveTokenColor(tokenName) {
     const cs = getComputedStyle(document.documentElement);
-    return (cs.getPropertyValue('--color-accent') || '').trim() || 'rgb(242, 178, 51)';
+    const val = (cs.getPropertyValue(tokenName || '--color-accent') || '').trim();
+    return val || 'rgb(242, 178, 51)';
+  }
+
+  function syncToolbarUI() {
+    if (document.body && document.body.classList) {
+      document.body.classList.toggle('is-drawing', Boolean(state.drawing));
+    }
+    document.querySelectorAll('[data-annotator-tool]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.annotatorTool === state.tool);
+    });
+    document.querySelectorAll('[data-annotator-color]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.annotatorColor === state.colorToken);
+    });
+    if (laserBtn) {
+      laserBtn.classList.toggle('active', Boolean(state.laserFade));
+    }
   }
 
   function drawStroke(s, alpha) {
+    const color = s.color || resolveTokenColor(s.colorToken);
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.strokeStyle = getStrokeColor();
-    ctx.fillStyle = getStrokeColor();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
     ctx.lineWidth = 3.5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -128,10 +150,11 @@
   canvas.addEventListener('mousedown', (e) => {
     if (!state.drawing) return;
     const pt = { x: e.clientX, y: e.clientY };
+    const color = resolveTokenColor(state.colorToken);
     if (state.tool === 'pen') {
-      activeStroke = { tool: 'pen', points: [pt], laserFade: state.laserFade };
+      activeStroke = { tool: 'pen', color, colorToken: state.colorToken, points: [pt], laserFade: state.laserFade };
     } else {
-      activeStroke = { tool: state.tool, start: pt, end: pt, laserFade: state.laserFade };
+      activeStroke = { tool: state.tool, color, colorToken: state.colorToken, start: pt, end: pt, laserFade: state.laserFade };
     }
     render();
   });
@@ -155,6 +178,48 @@
     scheduleRender();
   });
 
+  document.querySelectorAll('[data-annotator-tool]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.tool = btn.dataset.annotatorTool || 'pen';
+      syncToolbarUI();
+    });
+  });
+
+  document.querySelectorAll('[data-annotator-color]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.colorToken = btn.dataset.annotatorColor || '--color-accent';
+      syncToolbarUI();
+    });
+  });
+
+  if (laserBtn) {
+    laserBtn.addEventListener('click', () => {
+      state.laserFade = !state.laserFade;
+      syncToolbarUI();
+    });
+  }
+
+  if (undoDrawBtn) {
+    undoDrawBtn.addEventListener('click', () => {
+      strokes.pop();
+      render();
+    });
+  }
+
+  if (clearDrawBtn) {
+    clearDrawBtn.addEventListener('click', () => {
+      strokes = [];
+      activeStroke = null;
+      render();
+    });
+  }
+
+  if (doneDrawBtn) {
+    doneDrawBtn.addEventListener('click', () => {
+      window.annotatorApi?.exitDraw();
+    });
+  }
+
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -165,6 +230,7 @@
   if (window.annotatorApi) {
     window.annotatorApi.onState((next) => {
       state = { ...state, ...(next || {}) };
+      syncToolbarUI();
     });
     window.annotatorApi.onCommand((cmd) => {
       if (cmd === 'undo') {
@@ -179,5 +245,6 @@
   }
 
   window.addEventListener('resize', resize);
+  syncToolbarUI();
   resize();
 })();

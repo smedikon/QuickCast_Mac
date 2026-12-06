@@ -353,11 +353,13 @@
     const hk = (state.settings && state.settings.hotkeys) || {
       startStop: 'CommandOrControl+Shift+R',
       pauseResume: 'CommandOrControl+Shift+P',
-      chapterMarker: 'CommandOrControl+Shift+M'
+      chapterMarker: 'CommandOrControl+Shift+M',
+      toggleDraw: 'CommandOrControl+Shift+D'
     };
     const startSym = formatAccelerator(hk.startStop);
     const pauseSym = formatAccelerator(hk.pauseResume);
     const markerSym = formatAccelerator(hk.chapterMarker);
+    const drawSym = formatAccelerator(hk.toggleDraw || 'CommandOrControl+Shift+D');
 
     const kbdCap = typeof document.querySelector === 'function' ? document.querySelector('#bigRecordBtn .kbd-cap') : null;
     if (kbdCap) kbdCap.textContent = startSym;
@@ -365,15 +367,37 @@
     if (legendItems[0]) legendItems[0].textContent = startSym;
     if (legendItems[1]) legendItems[1].textContent = pauseSym;
     if (legendItems[2]) legendItems[2].textContent = markerSym;
+    if (legendItems[3]) legendItems[3].textContent = drawSym;
 
     const btnMap = {
       startStop: document.getElementById('hotkeyStartStopBtn'),
       pauseResume: document.getElementById('hotkeyPauseResumeBtn'),
-      chapterMarker: document.getElementById('hotkeyChapterMarkerBtn')
+      chapterMarker: document.getElementById('hotkeyChapterMarkerBtn'),
+      toggleDraw: document.getElementById('hkDrawBtn')
     };
     if (btnMap.startStop) btnMap.startStop.textContent = startSym;
     if (btnMap.pauseResume) btnMap.pauseResume.textContent = pauseSym;
     if (btnMap.chapterMarker) btnMap.chapterMarker.textContent = markerSym;
+    if (btnMap.toggleDraw) btnMap.toggleDraw.textContent = drawSym;
+  }
+
+  function updateFilenamePreview() {
+    const preview = document.getElementById('filenamePreview');
+    const caseInput = document.getElementById('caseIdInput');
+    if (!preview || !caseInput) return;
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}${pad(now.getMinutes())}`;
+    const caseId = caseInput.value.trim();
+    preview.textContent = caseId ? `${caseId} - QuickCast ${stamp}.mp4` : `QuickCast ${stamp}.mp4`;
+  }
+
+  function syncWelcomeBanner() {
+    const banner = document.getElementById('welcomeBanner');
+    const folderEl = document.getElementById('welcomeFolderPath');
+    if (!banner) return;
+    if (folderEl && state.settings) folderEl.textContent = state.settings.saveFolder || '';
+    banner.classList.toggle('hidden', Boolean(state.settings && state.settings.welcomeDismissed));
   }
 
   function syncHomeControlsFromSettings() {
@@ -382,6 +406,8 @@
     const fps = s.fps === 60 ? 60 : 30;
 
     document.getElementById('caseIdInput').value = lu.caseId || '';
+    updateFilenamePreview();
+    syncWelcomeBanner();
 
     document.querySelectorAll('#captureModeSeg button').forEach((b) => {
       b.classList.toggle('active', b.dataset.mode === lu.captureMode);
@@ -926,8 +952,12 @@
     const s = state.settings;
     document.getElementById('setSaveFolderInput').value = s.saveFolder;
     document.getElementById('setDefaultQuality').value = s.defaultQuality || '1080p';
+    const fpsSel = document.getElementById('setDefaultFpsSelect');
+    if (fpsSel) fpsSel.value = String(s.fps === 60 ? 60 : 30);
     const encSel = document.getElementById('setEncoderMode');
     if (encSel) encSel.value = s.encoderMode || 'auto';
+    const silInput = document.getElementById('setSilenceThresholdInput');
+    if (silInput) silInput.value = String(s.silenceThresholdSec || 1.5);
     document.getElementById('setBubbleSize').value = s.bubbleSize || 'M';
     document.getElementById('setBubbleCorner').value = s.bubbleCorner || 'bottom-right';
     document.getElementById('setMenuBarToggle').checked = Boolean(s.menuBarIcon);
@@ -952,9 +982,20 @@
       if (m) showToast(`Added "${m.title}" at ${m.timeSec.toFixed(1)}s`);
     });
 
-    document.getElementById('caseIdInput').addEventListener('change', async (e) => {
+    const caseInput = document.getElementById('caseIdInput');
+    caseInput.addEventListener('input', updateFilenamePreview);
+    caseInput.addEventListener('change', async (e) => {
       state.settings = await api.updateSettings({ lastUsed: { caseId: e.target.value.trim() } });
+      updateFilenamePreview();
     });
+
+    const dismissWelcomeBtn = document.getElementById('dismissWelcomeBtn');
+    if (dismissWelcomeBtn) {
+      dismissWelcomeBtn.addEventListener('click', async () => {
+        state.settings = await api.updateSettings({ welcomeDismissed: true });
+        syncWelcomeBanner();
+      });
+    }
 
     document.getElementById('refreshSourcesBtn').addEventListener('click', refreshSources);
 
@@ -1204,10 +1245,37 @@
     document.getElementById('setDefaultQuality').addEventListener('change', async (e) => {
       state.settings = await api.updateSettings({ defaultQuality: e.target.value });
     });
+    const setDefaultFpsSelect = document.getElementById('setDefaultFpsSelect');
+    if (setDefaultFpsSelect) {
+      setDefaultFpsSelect.addEventListener('change', async (e) => {
+        const fps = Number(e.target.value) === 60 ? 60 : 30;
+        state.settings = await api.updateSettings({ fps });
+        syncHomeControlsFromSettings();
+      });
+    }
     const setEncoderMode = document.getElementById('setEncoderMode');
     if (setEncoderMode) {
       setEncoderMode.addEventListener('change', async (e) => {
         state.settings = await api.updateSettings({ encoderMode: e.target.value });
+      });
+    }
+    const setSilenceThresholdInput = document.getElementById('setSilenceThresholdInput');
+    if (setSilenceThresholdInput) {
+      setSilenceThresholdInput.addEventListener('change', async (e) => {
+        const val = Math.max(0.4, Math.min(10, Number(e.target.value) || 1.5));
+        e.target.value = String(val);
+        state.settings = await api.updateSettings({ silenceThresholdSec: val });
+        const edSil = document.getElementById('silenceThresholdInput');
+        if (edSil) edSil.value = String(val);
+      });
+    }
+    const setShowWelcomeBtn = document.getElementById('setShowWelcomeBtn');
+    if (setShowWelcomeBtn) {
+      setShowWelcomeBtn.addEventListener('click', async () => {
+        state.settings = await api.updateSettings({ welcomeDismissed: false });
+        syncWelcomeBanner();
+        document.getElementById('settingsModal').classList.add('hidden');
+        showView('home');
       });
     }
 
@@ -1296,6 +1364,17 @@
         if (typeof api.pickImportFiles !== 'function') return;
         const paths = await api.pickImportFiles();
         await handleImportPaths(paths, false);
+      });
+    }
+
+    const syncLibraryBtn = document.getElementById('syncLibraryBtn');
+    if (syncLibraryBtn) {
+      syncLibraryBtn.addEventListener('click', async () => {
+        if (typeof api.syncLibraryFolder === 'function') {
+          await api.syncLibraryFolder();
+        }
+        await refreshLibrary();
+        showToast('Library synced with save folder.');
       });
     }
 

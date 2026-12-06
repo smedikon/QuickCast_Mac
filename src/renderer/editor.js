@@ -170,6 +170,21 @@
         this._renderTimeline();
       });
 
+      const setCutStartBtn = document.getElementById('setCutStartBtn');
+      if (setCutStartBtn) {
+        setCutStartBtn.addEventListener('click', () => {
+          const t = Math.max(this.trimStart, Math.min(this.trimEnd, Number(this.video.currentTime || 0)));
+          this.cutStartInput.value = t.toFixed(1);
+        });
+      }
+      const setCutEndBtn = document.getElementById('setCutEndBtn');
+      if (setCutEndBtn) {
+        setCutEndBtn.addEventListener('click', () => {
+          const t = Math.max(this.trimStart, Math.min(this.trimEnd, Number(this.video.currentTime || 0)));
+          this.cutEndInput.value = t.toFixed(1);
+        });
+      }
+
       document.getElementById('edAddCutBtn').addEventListener('click', () => {
         const s = Number(this.cutStartInput.value);
         const e = Number(this.cutEndInput.value);
@@ -393,6 +408,14 @@
         await this.api.copyVideoFile(this.recording.filePath);
         this.showToast('Video file copied — paste directly into chat, email, or Finder.');
       });
+      const edCopyPathBtn = document.getElementById('edCopyPathBtn');
+      if (edCopyPathBtn) {
+        edCopyPathBtn.addEventListener('click', async () => {
+          if (!this.recording) return;
+          await this.api.copyFilePath(this.recording.filePath);
+          this.showToast('File path copied.');
+        });
+      }
       document.getElementById('edRevealBtn').addEventListener('click', () => {
         if (this.recording) this.api.revealInFinder(this.recording.filePath);
       });

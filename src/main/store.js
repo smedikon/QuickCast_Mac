@@ -56,7 +56,8 @@ const BUILTIN_PRESETS = [
 const DEFAULT_HOTKEYS = {
   startStop: 'CommandOrControl+Shift+R',
   pauseResume: 'CommandOrControl+Shift+P',
-  chapterMarker: 'CommandOrControl+Shift+M'
+  chapterMarker: 'CommandOrControl+Shift+M',
+  toggleDraw: 'CommandOrControl+Shift+D'
 };
 
 function getDefaultSaveFolder() {
@@ -76,6 +77,7 @@ function getDefaultSettings() {
     computerAudioDefault: false,
     menuBarIcon: false,
     firstRunCompleted: false,
+    welcomeDismissed: false,
     silenceThresholdSec: 1.5,
     fps: 30,
     encoderMode: 'auto',

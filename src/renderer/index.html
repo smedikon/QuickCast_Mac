@@ -64,6 +64,32 @@
     <div class="workspace-container">
       <!-- HOME VIEW -->
       <section id="homeView">
+        <div id="welcomeBanner" class="welcome-banner hidden">
+          <div class="welcome-banner-head">
+            <div>
+              <strong>Welcome to QuickCast</strong>
+              <div class="helper-text">
+                Recordings save locally as MP4 files in <span id="welcomeFolderPath" class="mono-readout"></span>
+              </div>
+            </div>
+            <button id="dismissWelcomeBtn" class="btn-sm" type="button">Dismiss</button>
+          </div>
+          <div class="welcome-steps">
+            <div class="welcome-step">
+              <strong>1. Pick a source or preset</strong>
+              <div class="helper-text">Capture a full display, single window, or custom region.</div>
+            </div>
+            <div class="welcome-step">
+              <strong>2. Press Record</strong>
+              <div class="helper-text">Pause (<kbd>⌘⇧P</kbd>), drop chapters (<kbd>⌘⇧M</kbd>), or draw (<kbd>⌘⇧D</kbd>).</div>
+            </div>
+            <div class="welcome-step">
+              <strong>3. Trim, blur, and share</strong>
+              <div class="helper-text">Remove pauses, blur sensitive content, and copy the MP4 straight into chat.</div>
+            </div>
+          </div>
+        </div>
+
         <div id="postRecordBanner" class="status-banner cool hidden">
           <div class="banner-copy">
             <strong id="postRecordTitle" class="banner-title">Recording saved</strong>
@@ -141,12 +167,14 @@
             <div class="field-group">
               <label class="field-label" for="caseIdInput">Case or project ID (optional)</label>
               <input id="caseIdInput" class="mono-readout" type="text" placeholder="ISSUE-4821 or PRJ-104">
+              <div id="filenamePreview" class="helper-text mono-readout">QuickCast YYYY-MM-DD HHmm.mp4</div>
             </div>
 
             <div class="hotkey-legend">
               <span class="hotkey-item"><kbd>⌘⇧R</kbd><span>Start / Stop</span></span>
               <span class="hotkey-item"><kbd>⌘⇧P</kbd><span>Pause</span></span>
               <span class="hotkey-item"><kbd>⌘⇧M</kbd><span>Marker</span></span>
+              <span class="hotkey-item"><kbd>⌘⇧D</kbd><span>Draw</span></span>
             </div>
           </div>
 
@@ -283,6 +311,7 @@
           <h2 class="section-title">Recent recordings</h2>
           <div class="row-inline">
             <button id="libraryImportBtn" class="btn-sm" type="button">Import MP4</button>
+            <button id="syncLibraryBtn" class="btn-sm" type="button">Sync &amp; Refresh</button>
             <div class="search-field">
               <svg class="icon search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                 <circle cx="7" cy="7" r="4.5"/>
@@ -321,6 +350,7 @@
             <button id="edBackBtn" class="btn-sm">Back to library</button>
             <button id="edSaveOriginalBtn" class="btn-sm btn-primary">Save (keep original)</button>
             <button id="edCopyFileBtn" class="btn-sm">Copy video file</button>
+            <button id="edCopyPathBtn" class="btn-sm" type="button">Copy file path</button>
             <button id="edRevealBtn" class="btn-sm">Reveal in Finder</button>
             <button id="edRenameBtn" class="btn-sm">Rename</button>
             <button id="edDeleteBtn" class="btn-sm btn-danger-outline">Delete</button>
@@ -366,6 +396,8 @@
                 <div class="row-inline">
                   <label class="helper-text">Cut from (s) <input id="cutStartInput" type="number" step="0.1" min="0" style="width:70px;"></label>
                   <label class="helper-text">to (s) <input id="cutEndInput" type="number" step="0.1" min="0" style="width:70px;"></label>
+                  <button id="setCutStartBtn" class="btn-sm" type="button" title="Set cut start to playhead">Set In</button>
+                  <button id="setCutEndBtn" class="btn-sm" type="button" title="Set cut end to playhead">Set Out</button>
                   <button id="edAddCutBtn" class="btn-sm btn-primary">Cut selection</button>
                   <button id="edUndoCutBtn" class="btn-sm">Undo last cut</button>
                 </div>
@@ -591,11 +623,22 @@
           </select>
         </div>
         <div class="field-group">
+          <label class="field-label" for="setDefaultFpsSelect">Default frame rate</label>
+          <select id="setDefaultFpsSelect">
+            <option value="30">30 fps</option>
+            <option value="60">60 fps</option>
+          </select>
+        </div>
+        <div class="field-group">
           <label class="field-label" for="setEncoderMode">Video encoder</label>
           <select id="setEncoderMode">
             <option value="auto">Auto (VideoToolbox)</option>
             <option value="cpu">CPU (libx264)</option>
           </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="setSilenceThresholdInput">Auto-trim pause threshold (s)</label>
+          <input id="setSilenceThresholdInput" type="number" step="0.1" min="0.4" max="10" value="1.5">
         </div>
         <div class="field-group">
           <label class="field-label" for="setBubbleSize">Default camera bubble size</label>
@@ -655,6 +698,10 @@
               <span class="helper-text">Chapter marker</span>
               <button type="button" class="btn-sm hotkey-pill-btn" data-hotkey-action="chapterMarker" id="hotkeyChapterMarkerBtn">⌘⇧M</button>
             </div>
+            <div class="hotkey-capture-row">
+              <span class="helper-text">Draw mode</span>
+              <button type="button" class="btn-sm hotkey-pill-btn" data-hotkey-action="toggleDraw" id="hkDrawBtn">⌘⇧D</button>
+            </div>
           </div>
           <div id="hotkeysErrorNote" class="helper-text hidden"></div>
         </div>
@@ -663,10 +710,14 @@
       <div class="row-inline" style="justify-content:space-between;">
         <div class="row-inline">
           <button id="setOpenPermissionsBtn">Check macOS permissions…</button>
+          <button id="setShowWelcomeBtn" type="button">Show welcome guide</button>
           <button id="setCheckUpdatesBtn" type="button">Check for updates</button>
           <span id="setUpdateStatus" class="helper-text"></span>
         </div>
-        <button id="setCloseBtn" class="btn-primary">Done</button>
+        <div class="row-inline">
+          <span id="settingsVersionLabel" class="helper-text mono-readout">QuickCast v1.1.1</span>
+          <button id="setCloseBtn" class="btn-primary">Done</button>
+        </div>
       </div>
     </div>
   </div>
