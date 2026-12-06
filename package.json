@@ -1,6 +1,6 @@
 {
   "name": "quickcast",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Free, 100% local macOS screen & camera recorder with built-in non-destructive MP4 and GIF editor",
   "main": "src/main/main.js",
   "author": "Sandeep Medikonda",
@@ -31,6 +31,7 @@
     "postinstall": "node scripts/prepare-binaries.js",
     "dist": "npm run prepare:mac && electron-builder --mac --universal --config electron-builder.config.js",
     "dist:dir": "npm run prepare:mac && electron-builder --mac --universal --dir --config electron-builder.config.js",
+    "test": "node --test test/*.test.js",
     "test:acceptance": "node scripts/verify-acceptance.js"
   },
   "dependencies": {},

@@ -62,13 +62,21 @@ async function main() {
   assert(fs.existsSync(path.join(rootDir, 'DESIGN.md')), 'DESIGN.md missing from project root');
   assert(fs.existsSync(path.join(rootDir, 'LICENSE')), 'LICENSE missing from project root');
   const tokensCss = fs.readFileSync(path.join(rootDir, 'src/renderer/tokens.css'), 'utf8');
-  assert(tokensCss.includes('--color-paper: #0F1115'), 'Console --color-paper token missing');
-  assert(tokensCss.includes('--color-accent: #E5AF36'), 'Console --color-accent token missing');
+  assert(/--color-paper:\s*#0F1115\b/i.test(tokensCss), 'Console --color-paper (#0F1115) token missing');
+  assert(/--color-paper-2:\s*#171A20\b/i.test(tokensCss), 'Console --color-paper-2 (#171A20) token missing');
+  assert(/--color-accent:\s*#F2B233\b/i.test(tokensCss), 'Console --color-accent (#F2B233) token missing');
+  assert(/--color-cool:\s*#68B5FA\b/i.test(tokensCss), 'Console --color-cool (#68B5FA) token missing');
   assert(tokensCss.includes('Host Grotesk'), 'Host Grotesk font declaration missing');
   assert(tokensCss.includes('Atkinson Hyperlegible Mono'), 'Atkinson Hyperlegible Mono font declaration missing');
   const css = fs.readFileSync(path.join(rootDir, 'src/renderer/styles.css'), 'utf8');
   assert(css.includes('@import url("./tokens.css")'), 'styles.css must import tokens.css');
-  assert(!/#[0-9a-fA-F]{3,8}/.test(css), 'styles.css must not contain literal hex colors outside tokens.css');
+  const rendererDir = path.join(rootDir, 'src/renderer');
+  for (const entry of fs.readdirSync(rendererDir)) {
+    if (entry.endsWith('.css') && entry !== 'tokens.css') {
+      const otherCss = fs.readFileSync(path.join(rendererDir, entry), 'utf8');
+      assert(!/#[0-9a-fA-F]{3,8}/.test(otherCss), `${entry} must not contain literal hex colors outside tokens.css`);
+    }
+  }
   const htmlFiles = ['index.html', 'bubble.html', 'controlbar.html', 'countdown.html'];
   for (const f of htmlFiles) {
     const html = fs.readFileSync(path.join(rootDir, 'src/renderer', f), 'utf8');
