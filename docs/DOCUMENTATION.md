@@ -12,7 +12,7 @@
 2. [Local Capture & Editing Pipeline](#2-local-capture--editing-pipeline)
 3. [Installation & First-Open Steps](#3-installation--first-open-steps)
 4. [macOS Permissions Walkthrough](#4-macos-permissions-walkthrough)
-5. [v1.1.0 Feature Reference](#5-v110-feature-reference)
+5. [v1.1.1 Feature Reference](#5-v111-feature-reference)
 6. [5 Practical Workflows](#6-5-practical-workflows)
 7. [Quick Reference & Output Specs](#7-quick-reference--output-specs)
 8. [Keyboard Shortcuts & Troubleshooting](#8-keyboard-shortcuts--troubleshooting)
@@ -113,7 +113,7 @@ Fetches the latest universal `.dmg`, verifies its checksum, installs `QuickCast.
 
 ---
 
-## 5. v1.1.0 Feature Reference
+## 5. v1.1.1 Feature Reference
 
 - **Custom Region Capture**: Select **Region** in the capture source picker to open a full-screen selection overlay. Drag to frame any area while watching the live `W x H` readout, press `Esc` to cancel, or release/press `Enter` to confirm.
 - **Live Pre-Recording Camera Bubble Preview**: Toggle **Camera** ON at any time on the home deck to immediately preview and drag the circular camera bubble into position before recording starts.
@@ -185,4 +185,4 @@ Fetches the latest universal `.dmg`, verifies its checksum, installs `QuickCast.
 
 - **Screen Recording shows "Not Granted" after enabling in System Settings**: Quit and reopen QuickCast (or click **Relaunch QuickCast** on the Permissions panel).
 - **Computer audio is silent on macOS 13 Ventura**: Install the free [BlackHole 2ch](https://existential.audio/blackhole/) virtual audio driver; QuickCast detects it automatically.
-- **Rebuilding from source**: Run `npm install && npm run dist` (produces `dist/QuickCast-1.1.0-universal.dmg` and `.zip`). Run `npm test` and `npm run test:acceptance` to verify all automated checks.
+- **Rebuilding from source**: Run `npm install && npm run dist` (produces `dist/QuickCast-1.1.1-universal.dmg` and `.zip`). Run `npm test` and `npm run test:acceptance` to verify all automated checks.

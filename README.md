@@ -18,7 +18,7 @@ No accounts, no cloud uploads, no telemetry, and zero network calls — everythi
 
 ---
 
-## What's New in v1.1.0 / v1.1.1
+## What's New in v1.1.1
 
 1. **Custom Region Capture**: Choose **Full Display**, **App Window**, or **Region** on the capture deck to drag-select any area of your screen with live width and height dimensions (`Esc` to cancel, Enter or mouse release to confirm).
 2. **Live Pre-Recording Camera Bubble Preview**: Turning Camera **ON** opens the draggable circular webcam bubble right away so you can frame and position it before pressing Record, and keeps its exact position when recording begins.
