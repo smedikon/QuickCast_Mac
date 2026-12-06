@@ -294,7 +294,7 @@ class LocalStore {
     return this.library.items[idx];
   }
 
-  renameRecording(id, newBaseName, newCaseId) {
+  async renameRecording(id, newBaseName, newCaseId) {
     const item = this.getRecordingById(id);
     if (!item || !fs.existsSync(item.filePath)) {
       throw new Error('Recording file not found.');
@@ -312,16 +312,17 @@ class LocalStore {
       if (fs.existsSync(targetPath)) {
         throw new Error(`A file named "${cleanName}.mp4" already exists in this folder.`);
       }
-      fs.renameSync(item.filePath, targetPath);
+      await retryFsOp(() => fs.promises.rename(item.filePath, targetPath));
 
       const oldTxt = item.filePath.replace(/\.mp4$/i, '.txt');
       const newTxt = targetPath.replace(/\.mp4$/i, '.txt');
       if (fs.existsSync(oldTxt)) {
-        fs.renameSync(oldTxt, newTxt);
-      }
-      if (item.thumbnailPath && fs.existsSync(item.thumbnailPath)) {
-        // Keep thumbnail path in app cache or rename if alongside
-        item.thumbnailPath = item.thumbnailPath;
+        try {
+          await retryFsOp(() => fs.promises.rename(oldTxt, newTxt));
+        } catch (err) {
+          await fs.promises.rename(targetPath, item.filePath).catch(() => {});
+          throw err;
+        }
       }
     }
 
@@ -346,27 +347,45 @@ class LocalStore {
     return updated;
   }
 
-  deleteRecording(id) {
+  async deleteRecording(id) {
     const item = this.getRecordingById(id);
     if (!item) return false;
     if (item.filePath && fs.existsSync(item.filePath)) {
-      fs.unlinkSync(item.filePath);
+      await retryFsOp(() => fs.promises.unlink(item.filePath));
     }
     const txtPath = item.filePath ? item.filePath.replace(/\.mp4$/i, '.txt') : null;
     if (txtPath && fs.existsSync(txtPath)) {
-      fs.unlinkSync(txtPath);
+      await retryFsOp(() => fs.promises.unlink(txtPath));
     }
     if (item.thumbnailPath && fs.existsSync(item.thumbnailPath)) {
       try {
-        fs.unlinkSync(item.thumbnailPath);
+        await retryFsOp(() => fs.promises.unlink(item.thumbnailPath));
       } catch {
-        // ignore
+        // Thumbnail cache cleanup is best-effort once primary media is deleted
       }
     }
     this.library.items = this.library.items.filter((i) => i.id !== id);
     this._saveJson(this.libraryPath, this.library);
     return true;
   }
+}
+
+const RETRYABLE_FS_CODES = new Set(['EBUSY', 'EPERM', 'EACCES', 'EAGAIN', 'ENOTEMPTY']);
+
+async function retryFsOp(fn, { retries = 5, baseDelayMs = 45 } = {}) {
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (!RETRYABLE_FS_CODES.has(err && err.code) || attempt === retries) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, baseDelayMs * (attempt + 1)));
+    }
+  }
+  throw lastErr;
 }
 
 function formatDurationHMS(seconds) {

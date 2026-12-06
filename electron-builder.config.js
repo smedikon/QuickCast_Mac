@@ -41,11 +41,15 @@ module.exports = {
     'src/**/*',
     'build/trayTemplate*.png',
     'build/trayRec*.png',
+    '!node_modules/**',
+    '!test/**',
     '!build/bin/**',
     '!build/icon.iconset/**',
     '!scripts/**'
   ],
   asar: true,
+  compression: 'maximum',
+  electronLanguages: ['en', 'en-US'],
   extraResources: [
     {
       from: 'build/bin/${arch}/ffmpeg',
@@ -63,6 +67,10 @@ module.exports = {
     target: [
       {
         target: 'dmg',
+        arch: ['universal']
+      },
+      {
+        target: 'zip',
         arch: ['universal']
       }
     ],
@@ -106,6 +114,27 @@ module.exports = {
       const p = path.join(binDir, name);
       if (fs.existsSync(p)) {
         fs.chmodSync(p, 0o755);
+      }
+    }
+
+    // Strip unused Electron .lproj locales, keeping English only.
+    const keepLocales = new Set(['en.lproj', 'en_US.lproj', 'en-US.lproj', 'Base.lproj']);
+    const pruneLprojIn = (dir) => {
+      if (!fs.existsSync(dir)) return;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (entry.isDirectory() && entry.name.endsWith('.lproj') && !keepLocales.has(entry.name)) {
+          fs.rmSync(path.join(dir, entry.name), { recursive: true, force: true });
+        }
+      }
+    };
+    pruneLprojIn(path.join(appPath, 'Contents', 'Resources'));
+    const frameworksDir = path.join(appPath, 'Contents', 'Frameworks');
+    if (fs.existsSync(frameworksDir)) {
+      for (const fw of fs.readdirSync(frameworksDir, { withFileTypes: true })) {
+        if (fw.isDirectory() && fw.name.endsWith('.framework')) {
+          pruneLprojIn(path.join(frameworksDir, fw.name, 'Resources'));
+          pruneLprojIn(path.join(frameworksDir, fw.name, 'Versions', 'A', 'Resources'));
+        }
       }
     }
   }

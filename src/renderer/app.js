@@ -18,6 +18,8 @@
   let micMeterStream = null;
   let micMeterRaf = null;
   let toastTimer = null;
+  let startStopInFlight = false;
+  let stopInFlight = false;
 
   function showToast(msg, ms = 3400) {
     const bar = document.getElementById('toastBar');
@@ -62,6 +64,7 @@
       navEd.classList.remove('hidden');
       navEd.classList.add('active');
     } else {
+      editor.pause();
       ed.classList.add('hidden');
       home.classList.remove('hidden');
       navEd.classList.remove('active');
@@ -261,10 +264,10 @@
     const label = document.getElementById('sourcePickerLabel');
     label.textContent =
       mode === 'window'
-        ? 'Select Application Window'
+        ? 'Select application window'
         : state.displays.length > 1
-          ? `Select Display (${state.displays.length} monitors detected)`
-          : 'Display to Record (Main Display by default)';
+          ? `Select display (${state.displays.length} monitors detected)`
+          : 'Display to record (main display by default)';
 
     grid.innerHTML = '';
     if (state.sources.length === 0) {
@@ -429,13 +432,21 @@
 
     const grid = document.getElementById('libraryGrid');
     const empty = document.getElementById('libraryEmpty');
+    const searchEmpty = document.getElementById('librarySearchEmpty');
     grid.innerHTML = '';
 
     if (filtered.length === 0) {
-      empty.classList.remove('hidden');
+      if (q && state.library.length > 0) {
+        empty.classList.add('hidden');
+        searchEmpty.classList.remove('hidden');
+      } else {
+        searchEmpty.classList.add('hidden');
+        empty.classList.remove('hidden');
+      }
       return;
     }
     empty.classList.add('hidden');
+    searchEmpty.classList.add('hidden');
 
     filtered.forEach((item) => {
       const card = document.createElement('div');
@@ -471,7 +482,7 @@
       card.querySelector('.act-edit').addEventListener('click', () => openInEditor(item));
       card.querySelector('.act-copy-file').addEventListener('click', async () => {
         await api.copyVideoFile(item.filePath);
-        showToast('Video file copied — paste directly into Slack, Teams, Mail, or Finder.');
+        showToast('Video file copied — paste directly into chat, email, or Finder.');
       });
       card.querySelector('.act-copy-path').addEventListener('click', async () => {
         await api.copyFilePath(item.filePath);
@@ -482,17 +493,33 @@
         const curBase = item.fileName.replace(/\.mp4$/i, '');
         const nextName = window.prompt('Rename recording:', curBase);
         if (!nextName || nextName.trim() === curBase) return;
+        const isOpenInEditor = editor.recording && editor.recording.id === item.id;
+        const snap = isOpenInEditor ? editor.releaseMediaHandle() : null;
         try {
-          await api.renameRecording(item.id, nextName.trim(), item.caseId);
+          const updated = await api.renameRecording(item.id, nextName.trim(), item.caseId);
+          if (isOpenInEditor) {
+            editor.reloadAfterRename(updated, snap.prevTime, snap.wasPlaying);
+          }
           await refreshLibrary();
           showToast('Recording renamed.');
         } catch (err) {
+          if (isOpenInEditor) {
+            editor.reloadAfterRename(item, snap.prevTime, false);
+          }
           showToast(err.message);
         }
       });
       card.querySelector('.act-delete').addEventListener('click', async () => {
         if (!window.confirm(`Delete "${item.fileName}" permanently?`)) return;
+        const isOpenInEditor = editor.recording && editor.recording.id === item.id;
+        if (isOpenInEditor) {
+          editor.releaseMediaHandle();
+        }
         await api.deleteRecording(item.id);
+        if (isOpenInEditor) {
+          editor.clearRecording();
+          document.getElementById('navEditorBtn').classList.add('hidden');
+        }
         await refreshLibrary();
         showToast('Recording deleted.');
       });
@@ -503,57 +530,67 @@
 
   // Recording flow
   async function startOrStopRecording() {
+    if (startStopInFlight) return;
     if (recorder.state === 'recording' || recorder.state === 'paused') {
       await handleStopRecording();
       return;
     }
     if (recorder.state !== 'idle') return;
 
-    const perms = await refreshPermissions();
-    if (!perms.screen.granted) {
-      document.getElementById('permissionsModal').classList.remove('hidden');
-      showToast('Screen Recording permission is required to capture video.');
-      return;
-    }
-
-    const lu = state.settings.lastUsed;
-    if (!lu.sourceId) {
-      await refreshSources();
-    }
-    const chosen = state.sources.find((s) => s.id === state.settings.lastUsed.sourceId) || state.sources[0];
-    if (!chosen) {
-      showToast('No screen or window source selected.');
-      return;
-    }
-
-    stopMicMeter();
+    startStopInFlight = true;
     try {
-      await recorder.start({
-        captureMode: lu.captureMode,
-        sourceId: chosen.id,
-        sourceName: chosen.name,
-        displayId: chosen.display_id,
-        quality: lu.quality,
-        caseId: document.getElementById('caseIdInput').value.trim(),
-        cameraEnabled: Boolean(lu.cameraEnabled) && perms.camera.granted,
-        cameraVisible: state.settings.bubbleVisible !== false,
-        cameraDeviceId: document.getElementById('cameraSelect').value,
-        micEnabled: Boolean(lu.micEnabled) && perms.microphone.granted,
-        micDeviceId: document.getElementById('micSelect').value,
-        micMuted: state.micMuted,
-        computerAudio: Boolean(lu.computerAudio),
-        countdown: Boolean(lu.countdown),
-        clickHighlight: Boolean(lu.clickHighlight),
-        keystrokeOverlay: Boolean(lu.keystrokeOverlay)
-      });
-    } catch (err) {
-      showToast(`Could not start recording: ${err.message}`);
-      await api.setRecordingState({ status: 'idle' });
-      startMicMeter();
+      const perms = await refreshPermissions();
+      if (!perms.screen.granted) {
+        document.getElementById('permissionsModal').classList.remove('hidden');
+        showToast('Screen Recording permission is required to capture video.');
+        return;
+      }
+
+      const lu = state.settings.lastUsed;
+      if (!lu.sourceId) {
+        await refreshSources();
+      }
+      const chosen = state.sources.find((s) => s.id === state.settings.lastUsed.sourceId) || state.sources[0];
+      if (!chosen) {
+        showToast('No screen or window source selected.');
+        return;
+      }
+
+      editor.pause();
+      document.getElementById('audioWarningBanner').classList.add('hidden');
+      stopMicMeter();
+      try {
+        await recorder.start({
+          captureMode: lu.captureMode,
+          sourceId: chosen.id,
+          sourceName: chosen.name,
+          displayId: chosen.display_id,
+          quality: lu.quality,
+          caseId: document.getElementById('caseIdInput').value.trim(),
+          cameraEnabled: Boolean(lu.cameraEnabled) && perms.camera.granted,
+          cameraVisible: state.settings.bubbleVisible !== false,
+          cameraDeviceId: document.getElementById('cameraSelect').value,
+          micEnabled: Boolean(lu.micEnabled) && perms.microphone.granted,
+          micDeviceId: document.getElementById('micSelect').value,
+          micMuted: state.micMuted,
+          computerAudio: Boolean(lu.computerAudio),
+          countdown: Boolean(lu.countdown),
+          clickHighlight: Boolean(lu.clickHighlight),
+          keystrokeOverlay: Boolean(lu.keystrokeOverlay)
+        });
+      } catch (err) {
+        showToast(`Could not start recording: ${err.message}`);
+        await api.setRecordingState({ status: 'idle' });
+        startMicMeter();
+      }
+    } finally {
+      startStopInFlight = false;
     }
   }
 
   async function handleStopRecording() {
+    if (stopInFlight) return;
+    stopInFlight = true;
     try {
       showToast('Finalizing MP4 recording...');
       const entry = await recorder.stop();
@@ -572,6 +609,8 @@
     } catch (err) {
       showToast(`Error finalizing recording: ${err.message}`);
       startMicMeter();
+    } finally {
+      stopInFlight = false;
     }
   }
 
@@ -585,11 +624,23 @@
     const pauseBtn = document.getElementById('homePauseBtn');
     const timerEl = document.getElementById('liveTimerText');
 
+    const recProgress = document.getElementById('recordingProgressCard');
+    const recProgressFill = document.getElementById('recordingProgressFill');
+    const recProgressPct = document.getElementById('recordingProgressPct');
+
     const active = st === 'recording' || st === 'paused';
     bigBtn.classList.toggle('is-recording', active);
     bigBtn.disabled = st === 'countdown' || st === 'finalizing';
     liveRow.classList.toggle('hidden', !active);
     aperture.setAttribute('data-state', st || 'idle');
+
+    if (st === 'finalizing') {
+      recProgress.classList.remove('hidden');
+      recProgressFill.style.width = '0%';
+      recProgressPct.textContent = '0%';
+    } else {
+      recProgress.classList.add('hidden');
+    }
 
     if (st === 'countdown') {
       bigLabel.textContent = 'Starting...';
@@ -620,6 +671,12 @@
   };
 
   recorder.onNotice = (msg) => showToast(msg, 4500);
+  recorder.onAudioWarning = (msg) => {
+    document.getElementById('audioWarningText').textContent = msg;
+    document.getElementById('audioWarningBanner').classList.remove('hidden');
+    showToast(msg, 6000);
+  };
+  recorder.onAutoStop = () => handleStopRecording();
 
   // 3-second mic/camera self-test
   async function runSelfTest() {
@@ -771,6 +828,7 @@
   }
 
   function openSettingsModal() {
+    editor.pause();
     const s = state.settings;
     document.getElementById('setSaveFolderInput').value = s.saveFolder;
     document.getElementById('setDefaultQuality').value = s.defaultQuality || '1080p';
@@ -826,7 +884,7 @@
     document.getElementById('micMuteBtn').addEventListener('click', () => {
       state.micMuted = !state.micMuted;
       document.getElementById('micMuteBtn').textContent = state.micMuted ? 'Unmute' : 'Mute';
-      document.getElementById('micStatusNote').textContent = state.micMuted ? 'Mic Muted' : 'Mic On';
+      document.getElementById('micStatusNote').textContent = state.micMuted ? 'Mic muted' : 'Mic on';
       if (recorder.state === 'recording' || recorder.state === 'paused') {
         recorder.toggleMicMute();
       } else {
@@ -844,6 +902,11 @@
 
     document.getElementById('cameraToggle').addEventListener('change', async (e) => {
       state.settings = await api.updateSettings({ lastUsed: { cameraEnabled: e.target.checked } });
+      if (recorder.state === 'recording' || recorder.state === 'paused') {
+        await recorder.setCameraEnabled(e.target.checked, {
+          cameraDeviceId: document.getElementById('cameraSelect').value
+        });
+      }
       if (!e.target.checked && state.bubblePreviewActive) {
         state.bubblePreviewActive = false;
         await api.setBubbleStreamActive(false);
@@ -915,6 +978,13 @@
     });
 
     document.getElementById('librarySearchInput').addEventListener('input', renderLibrary);
+    document.getElementById('clearLibrarySearchBtn').addEventListener('click', () => {
+      document.getElementById('librarySearchInput').value = '';
+      renderLibrary();
+    });
+    document.getElementById('audioWarningDismissBtn').addEventListener('click', () => {
+      document.getElementById('audioWarningBanner').classList.add('hidden');
+    });
 
     // Post-record quick share buttons
     document.getElementById('postCopyFileBtn').addEventListener('click', async () => {
@@ -936,6 +1006,7 @@
 
     // Permissions modal buttons
     document.getElementById('btnOpenPermissions').addEventListener('click', async () => {
+      editor.pause();
       await refreshPermissions();
       document.getElementById('permissionsModal').classList.remove('hidden');
     });
@@ -978,6 +1049,7 @@
 
     // Self-test modal
     document.getElementById('btnSelfTest').addEventListener('click', () => {
+      editor.pause();
       document.getElementById('selfTestModal').classList.remove('hidden');
     });
     document.getElementById('selfTestCloseBtn').addEventListener('click', () => {
@@ -1028,8 +1100,39 @@
       await refreshPermissions();
       document.getElementById('permissionsModal').classList.remove('hidden');
     });
+    document.getElementById('setCheckUpdatesBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('setCheckUpdatesBtn');
+      const status = document.getElementById('setUpdateStatus');
+      btn.disabled = true;
+      status.textContent = 'Checking for updates...';
+      try {
+        const res = await api.checkForUpdates();
+        if (res && res.updateAvailable) {
+          status.textContent = `Update available: v${res.latestVersion}`;
+          showToast(`QuickCast v${res.latestVersion} is available.`);
+        } else if (res && res.error) {
+          status.textContent = res.error;
+          showToast(res.error);
+        } else {
+          status.textContent = `Up to date (v${(res && res.currentVersion) || '1.0.1'})`;
+          showToast('You are running the latest version.');
+        }
+      } catch (err) {
+        status.textContent = `Update check failed: ${err.message}`;
+        showToast(status.textContent);
+      } finally {
+        btn.disabled = false;
+      }
+    });
     document.getElementById('setCloseBtn').addEventListener('click', () => {
       document.getElementById('settingsModal').classList.add('hidden');
+    });
+
+    api.onProgress(({ task, pct }) => {
+      if (task === 'finalize') {
+        document.getElementById('recordingProgressFill').style.width = `${pct}%`;
+        document.getElementById('recordingProgressPct').textContent = `${pct}%`;
+      }
     });
 
     // Global & control bar commands
@@ -1042,6 +1145,10 @@
         recorder.togglePause();
       } else if (action === 'toggle-mic') {
         document.getElementById('micMuteBtn').click();
+      } else if (action === 'toggle-camera') {
+        recorder.toggleCamera({
+          cameraDeviceId: document.getElementById('cameraSelect').value
+        });
       } else if (action === 'add-marker') {
         const m = recorder.addChapterMarker();
         if (m) showToast(`Chapter marker dropped at ${m.timeSec.toFixed(1)}s`);

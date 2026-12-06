@@ -23,5 +23,13 @@ jobs:
       - name: Install dependencies and prepare universal binaries
         run: npm ci
 
+      - name: Run unit test suite
+        run: npm test
+
+      - name: Run Electron smoke test
+        env:
+          ELECTRON_SMOKE_TEST: '1'
+        run: npx electron .
+
       - name: Run acceptance test suite
         run: npm run test:acceptance

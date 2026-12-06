@@ -19,6 +19,7 @@
       this.blurStartPt = null;
       this.blurDraftRect = null;
       this.lastExported = null;
+      this._pendingRestore = null;
 
       this._bindElements();
       this._bindEvents();
@@ -62,6 +63,7 @@
       this.progressLabel = document.getElementById('editorProgressLabel');
       this.progressPct = document.getElementById('editorProgressPct');
       this.progressFill = document.getElementById('editorProgressFill');
+      this.cancelExportBtn = document.getElementById('edCancelExportBtn');
 
       this.exportResultCard = document.getElementById('editorExportResult');
       this.exportResultTitle = document.getElementById('edExportResultTitle');
@@ -75,6 +77,14 @@
         if (!this.duration || this.duration < 0.1) {
           this.duration = this.video.duration || 0;
           this.trimEnd = this.duration;
+        }
+        if (this._pendingRestore) {
+          const { time, play } = this._pendingRestore;
+          this._pendingRestore = null;
+          this.video.currentTime = Math.max(0, Math.min(this.duration || time, time));
+          if (play) {
+            this.video.play().catch(() => {});
+          }
         }
         this._syncInputs();
         this._renderTimeline();
@@ -226,10 +236,14 @@
 
       // Blur region drawing directly on video preview
       this.toggleDrawBlurBtn.addEventListener('click', () => {
-        this.isDrawingBlur = !this.isDrawingBlur;
-        this.blurCanvas.classList.toggle('drawing', this.isDrawingBlur);
-        this.blurDrawHint.classList.toggle('hidden', !this.isDrawingBlur);
-        this.toggleDrawBlurBtn.textContent = this.isDrawingBlur ? 'Cancel Draw' : 'Draw Blur Region';
+        if (this.isDrawingBlur) {
+          this._exitBlurDrawMode();
+        } else {
+          this.isDrawingBlur = true;
+          this.blurCanvas.classList.add('drawing');
+          this.blurDrawHint.classList.remove('hidden');
+          this.toggleDrawBlurBtn.textContent = 'Cancel draw';
+        }
       });
 
       this.blurCanvas.addEventListener('mousedown', (e) => {
@@ -270,10 +284,7 @@
             start,
             end: Math.max(start + 0.5, end)
           });
-          this.isDrawingBlur = false;
-          this.blurCanvas.classList.remove('drawing');
-          this.blurDrawHint.classList.add('hidden');
-          this.toggleDrawBlurBtn.textContent = 'Draw Blur Region';
+          this._exitBlurDrawMode();
           this._renderBlurs();
         }
         this._renderBlurOverlay();
@@ -300,7 +311,7 @@
       document.getElementById('edCopyFileBtn').addEventListener('click', async () => {
         if (!this.recording) return;
         await this.api.copyVideoFile(this.recording.filePath);
-        this.showToast('Video file copied — paste directly into Slack, Teams, Mail, or Finder.');
+        this.showToast('Video file copied — paste directly into chat, email, or Finder.');
       });
       document.getElementById('edRevealBtn').addEventListener('click', () => {
         if (this.recording) this.api.revealInFinder(this.recording.filePath);
@@ -310,24 +321,39 @@
         const curBase = this.recording.fileName.replace(/\.mp4$/i, '');
         const nextName = window.prompt('Rename recording:', curBase);
         if (!nextName || nextName.trim() === curBase) return;
+        const snap = this.releaseMediaHandle();
         try {
           const updated = await this.api.renameRecording(this.recording.id, nextName.trim(), this.recording.caseId);
-          this.recording = updated;
-          this.titleEl.textContent = updated.fileName;
+          this.reloadAfterRename(updated, snap.prevTime, snap.wasPlaying);
           this.onLibraryChanged();
           this.showToast('Recording renamed.');
         } catch (err) {
+          this.reloadAfterRename(this.recording, snap.prevTime, false);
           this.showToast(err.message);
         }
       });
       document.getElementById('edDeleteBtn').addEventListener('click', async () => {
         if (!this.recording) return;
         if (!window.confirm(`Delete "${this.recording.fileName}" permanently?`)) return;
-        await this.api.deleteRecording(this.recording.id);
+        const targetId = this.recording.id;
+        this.releaseMediaHandle();
+        await this.api.deleteRecording(targetId);
+        this.clearRecording();
         this.onLibraryChanged();
         document.getElementById('edBackBtn').click();
         this.showToast('Recording deleted.');
       });
+
+      if (this.cancelExportBtn) {
+        this.cancelExportBtn.addEventListener('click', async () => {
+          this.cancelExportBtn.disabled = true;
+          try {
+            await this.api.cancelExport();
+          } finally {
+            this.cancelExportBtn.disabled = false;
+          }
+        });
+      }
 
       // Export actions
       document.getElementById('edExportSharePointBtn').addEventListener('click', () => this._runExport('sharepoint'));
@@ -355,7 +381,97 @@
         }
       });
 
+      window.addEventListener('keydown', (e) => this._handleKeyDown(e));
       window.addEventListener('resize', () => this._renderBlurOverlay());
+    }
+
+    pause() {
+      if (this.video && !this.video.paused) {
+        this.video.pause();
+      }
+    }
+
+    releaseMediaHandle() {
+      const prevTime = this.video.currentTime || 0;
+      const wasPlaying = !this.video.paused;
+      this.video.pause();
+      this.video.src = '';
+      this.video.load();
+      return { prevTime, wasPlaying };
+    }
+
+    reloadAfterRename(updated, prevTime = 0, wasPlaying = false) {
+      this.recording = updated;
+      this.titleEl.textContent = updated.fileName;
+      this._pendingRestore = { time: prevTime, play: wasPlaying };
+      this.video.src = `file://${encodeURI(updated.filePath)}`;
+    }
+
+    clearRecording() {
+      this.releaseMediaHandle();
+      this.recording = null;
+      this._pendingRestore = null;
+    }
+
+    _exitBlurDrawMode() {
+      this.isDrawingBlur = false;
+      this.blurStartPt = null;
+      this.blurDraftRect = null;
+      this.blurCanvas.classList.remove('drawing');
+      this.blurDrawHint.classList.add('hidden');
+      this.toggleDrawBlurBtn.textContent = 'Draw blur region';
+      this._renderBlurOverlay();
+    }
+
+    _handleKeyDown(e) {
+      const editorView = document.getElementById('editorView');
+      if (!editorView || editorView.classList.contains('hidden')) return;
+      const modalOpen = ['permissionsModal', 'welcomeModal', 'selfTestModal', 'recoveryModal', 'settingsModal']
+        .some((id) => !document.getElementById(id).classList.contains('hidden'));
+      if (modalOpen) return;
+
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
+        return;
+      }
+
+      if (e.key === 'Escape' && this.isDrawingBlur) {
+        e.preventDefault();
+        this._exitBlurDrawMode();
+        return;
+      }
+
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        this.togglePlay();
+        return;
+      }
+
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const dir = e.key === 'ArrowRight' ? 1 : -1;
+        if (document.activeElement === this.trimStartHandle) {
+          const step = e.shiftKey ? 1.0 : 0.1;
+          this.trimStart = Number(Math.max(0, Math.min(this.trimEnd - 0.2, this.trimStart + dir * step)).toFixed(2));
+          this.video.currentTime = this.trimStart;
+          this._syncInputs();
+          this._renderTimeline();
+          this._renderBlurOverlay();
+        } else if (document.activeElement === this.trimEndHandle) {
+          const step = e.shiftKey ? 1.0 : 0.1;
+          this.trimEnd = Number(Math.min(this.duration, Math.max(this.trimStart + 0.2, this.trimEnd + dir * step)).toFixed(2));
+          this.video.currentTime = this.trimEnd;
+          this._syncInputs();
+          this._renderTimeline();
+          this._renderBlurOverlay();
+        } else {
+          const step = e.shiftKey ? 5 : 1;
+          this.video.currentTime = Math.max(0, Math.min(this.duration, (this.video.currentTime || 0) + dir * step));
+          this._updateTimeDisplay();
+          this._renderPlayhead();
+          this._renderBlurOverlay();
+        }
+      }
     }
 
     async loadRecording(entry) {
@@ -703,6 +819,10 @@
           chapters: this.chapters,
           preset
         });
+        if (res && res.cancelled) {
+          this.showToast('Export cancelled.');
+          return;
+        }
         this.lastExported = { filePath: res.entry.filePath, fileName: res.entry.fileName };
         this.exportResultTitle.textContent = `Exported: ${res.entry.fileName}`;
         const mb = (res.entry.sizeBytes / (1024 * 1024)).toFixed(2);
@@ -741,9 +861,13 @@
           cuts: this.cuts,
           blurs: this.blurs
         });
+        if (res && res.cancelled) {
+          this.showToast('GIF export cancelled.');
+          return;
+        }
         const fileName = res.outputPath.split('/').pop();
         this.lastExported = { filePath: res.outputPath, fileName };
-        this.exportResultTitle.textContent = `GIF Exported: ${fileName}`;
+        this.exportResultTitle.textContent = `GIF exported: ${fileName}`;
         const kb = (res.sizeBytes / 1024).toFixed(0);
         this.exportResultSub.textContent = `${res.durationSec.toFixed(1)}s / ${kb} KB`;
         this.exportResultCard.classList.remove('hidden');

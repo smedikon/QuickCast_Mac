@@ -24,6 +24,7 @@
 
       this.micMuted = false;
       this.cameraEnabled = false;
+      this.cameraDeviceId = '';
       this.bubbleGeometry = {
         x: 0,
         y: 0,
@@ -60,6 +61,8 @@
       this.onElapsed = () => {};
       this.onChaptersChange = () => {};
       this.onNotice = () => {};
+      this.onAudioWarning = () => {};
+      this.onAutoStop = null;
 
       this._unsubInput = this.api.onInputEvent((ev) => this._handleInputEvent(ev));
       this._unsubBubble = this.api.onBubbleGeometry((geom) => {
@@ -187,6 +190,7 @@
       this.keystrokeOverlay = Boolean(opts.keystrokeOverlay);
       this.micMuted = Boolean(opts.micMuted);
       this.cameraEnabled = Boolean(opts.cameraEnabled);
+      this.cameraDeviceId = opts.cameraDeviceId || '';
       this.chapters = [];
       this.clickEffects = [];
       this.keyEffects = [];
@@ -234,6 +238,9 @@
         const sysRes = await this.acquireSystemAudio(this.sourceId);
         if (sysRes.notice) {
           this.onNotice(sysRes.notice);
+          if (sysRes.mode === 'unavailable') {
+            this.onAudioWarning(sysRes.notice);
+          }
         }
         if (sysRes.stream && sysRes.hasVideo) {
           screenStream = sysRes.stream;
@@ -404,7 +411,8 @@
         screenVTrack.onended = () => {
           if (this.state === 'recording' || this.state === 'paused') {
             this.onNotice('Captured window or display closed — saving recording gracefully.');
-            this.stop();
+            if (this.onAutoStop) this.onAutoStop();
+            else this.stop();
           }
         };
       }
@@ -415,7 +423,8 @@
           const info = await this.api.getWindowInfo(this.cgWindowId);
           if (!info || !info.exists) {
             this.onNotice('Recorded window closed — saving captured video.');
-            this.stop();
+            if (this.onAutoStop) this.onAutoStop();
+            else this.stop();
           } else {
             this.windowBounds = info;
             if (info.ownerName || info.title) {
@@ -616,6 +625,63 @@
       }
       this.api.setRecordingState({ micMuted: this.micMuted });
       return this.micMuted;
+    }
+
+    async toggleCamera(opts = {}) {
+      if (this.state !== 'recording' && this.state !== 'paused') return false;
+      const shouldShow = !(this.cameraEnabled && this.bubbleGeometry.visible);
+      return this.setCameraEnabled(shouldShow, opts);
+    }
+
+    async setCameraEnabled(enabled, opts = {}) {
+      if (this.state !== 'recording' && this.state !== 'paused') return false;
+      const deviceId = opts.cameraDeviceId || this.cameraDeviceId;
+      if (deviceId) this.cameraDeviceId = deviceId;
+
+      if (!enabled) {
+        this.bubbleGeometry.visible = false;
+        await this.api.updateBubbleConfig({ visible: false });
+        this.api.setRecordingState({
+          cameraEnabled: this.cameraEnabled,
+          cameraVisible: false
+        });
+        return false;
+      }
+
+      if (!this.camStream || !this.camVideo) {
+        try {
+          this.camStream = await navigator.mediaDevices.getUserMedia({
+            video: deviceId
+              ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 640 } }
+              : { width: { ideal: 640 }, height: { ideal: 640 } },
+            audio: false
+          });
+          this.camVideo = document.createElement('video');
+          this.camVideo.muted = true;
+          this.camVideo.playsInline = true;
+          this.camVideo.srcObject = this.camStream;
+          await this.camVideo.play().catch(() => {});
+        } catch {
+          this.camStream = null;
+          this.camVideo = null;
+          this.onNotice('Camera unavailable — continuing screen-only recording.');
+          return false;
+        }
+      }
+
+      this.cameraEnabled = true;
+      this.bubbleGeometry.visible = true;
+      await this.api.updateBubbleConfig({
+        visible: true,
+        previewActive: false,
+        deviceId: this.cameraDeviceId
+      });
+      await this.api.setBubbleStreamActive(true);
+      this.api.setRecordingState({
+        cameraEnabled: true,
+        cameraVisible: true
+      });
+      return true;
     }
 
     addChapterMarker(customTitle) {

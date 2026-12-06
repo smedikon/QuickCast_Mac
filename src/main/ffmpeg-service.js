@@ -99,12 +99,61 @@ function getStandardH264Args(maxH, useVideoToolbox) {
   ];
 }
 
-function runFfmpeg(args, { durationSec = 0, onProgress = null } = {}) {
+const THUMBNAIL_VF =
+  'scale=480:270:force_original_aspect_ratio=decrease,pad=480:270:(ow-iw)/2:(oh-ih)/2:color=#090B0E';
+
+function createAbortError(message = 'Operation cancelled.') {
+  const err = new Error(message);
+  err.name = 'AbortError';
+  err.cancelled = true;
+  return err;
+}
+
+function runFfmpeg(args, { durationSec = 0, onProgress = null, signal = null } = {}) {
   return new Promise((resolve, reject) => {
+    if (signal && signal.aborted) {
+      return reject(createAbortError('Export cancelled.'));
+    }
+
     const ffmpeg = resolveFfmpegPath();
     const proc = spawn(ffmpeg, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let stderr = '';
     let stdout = '';
+    let settled = false;
+    let killTimer = null;
+
+    const cleanup = () => {
+      if (killTimer) {
+        clearTimeout(killTimer);
+        killTimer = null;
+      }
+      if (signal) {
+        signal.removeEventListener('abort', onAbort);
+      }
+    };
+
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      try {
+        proc.kill('SIGTERM');
+      } catch {
+        // ignore
+      }
+      killTimer = setTimeout(() => {
+        try {
+          proc.kill('SIGKILL');
+        } catch {
+          // ignore
+        }
+      }, 1000);
+      cleanup();
+      reject(createAbortError('Export cancelled.'));
+    };
+
+    if (signal) {
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
 
     proc.stdout.on('data', (chunk) => {
       const txt = chunk.toString('utf8');
@@ -123,8 +172,17 @@ function runFfmpeg(args, { durationSec = 0, onProgress = null } = {}) {
       stderr += chunk.toString('utf8');
     });
 
-    proc.on('error', reject);
+    proc.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err);
+    });
+
     proc.on('close', (code) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
       if (code === 0) {
         if (onProgress) onProgress(100);
         resolve({ stdout, stderr });
@@ -316,7 +374,7 @@ async function generateThumbnail(videoPath, thumbPath) {
     '-vframes',
     '1',
     '-vf',
-    'scale=480:-2',
+    THUMBNAIL_VF,
     '-q:v',
     '4',
     thumbPath
@@ -330,7 +388,7 @@ async function generateThumbnail(videoPath, thumbPath) {
       '-vframes',
       '1',
       '-vf',
-      'scale=480:-2',
+      THUMBNAIL_VF,
       '-q:v',
       '4',
       thumbPath
@@ -503,8 +561,15 @@ async function exportEditedVideo({
   blurs = [],
   chapters = [],
   preset = 'standard', // 'standard' | 'sharepoint' (legacy alias) | 'email'
-  onProgress = null
+  onProgress = null,
+  signal = null
 }) {
+  if (signal && signal.aborted) {
+    if (outputPath && fs.existsSync(outputPath)) {
+      try { fs.unlinkSync(outputPath); } catch {}
+    }
+    throw createAbortError('Export cancelled.');
+  }
   const probe = await probeMedia(inputPath);
   const effectiveEnd = trimEnd !== undefined && trimEnd !== null ? Math.min(probe.durationSec, trimEnd) : probe.durationSec;
   const kept = computeKeptIntervals(trimStart, effectiveEnd, cuts);
@@ -544,7 +609,7 @@ async function exportEditedVideo({
         'pipe:1',
         outputPath
       ];
-      await runFfmpeg(args, { durationSec: keptDuration, onProgress });
+      await runFfmpeg(args, { durationSec: keptDuration, onProgress, signal });
       const outStat = fs.statSync(outputPath);
       return { outputPath, durationSec: keptDuration, sizeBytes: outStat.size, warning, usedStreamCopy: true };
     }
@@ -665,10 +730,10 @@ async function exportEditedVideo({
 
     const useVT = preset !== 'email' ? await canUseVideoToolbox() : false;
     try {
-      await runFfmpeg(buildExportArgs(useVT), { durationSec: keptDuration, onProgress });
+      await runFfmpeg(buildExportArgs(useVT), { durationSec: keptDuration, onProgress, signal });
     } catch (err) {
-      if (!useVT) throw err;
-      await runFfmpeg(buildExportArgs(false), { durationSec: keptDuration, onProgress });
+      if (!useVT || err.cancelled || (signal && signal.aborted)) throw err;
+      await runFfmpeg(buildExportArgs(false), { durationSec: keptDuration, onProgress, signal });
     }
     const outStat = fs.statSync(outputPath);
     if (preset === 'email' && outStat.size > 10 * 1024 * 1024) {
@@ -682,6 +747,15 @@ async function exportEditedVideo({
       warning,
       usedStreamCopy: false
     };
+  } catch (err) {
+    if (outputPath && fs.existsSync(outputPath)) {
+      try {
+        fs.unlinkSync(outputPath);
+      } catch {
+        // ignore cleanup error
+      }
+    }
+    throw err;
   } finally {
     if (metaPath && fs.existsSync(metaPath)) {
       fs.unlinkSync(metaPath);
@@ -689,7 +763,13 @@ async function exportEditedVideo({
   }
 }
 
-async function exportGif({ inputPath, outputPath, trimStart = 0, trimEnd, cuts = [], blurs = [], onProgress = null }) {
+async function exportGif({ inputPath, outputPath, trimStart = 0, trimEnd, cuts = [], blurs = [], onProgress = null, signal = null }) {
+  if (signal && signal.aborted) {
+    if (outputPath && fs.existsSync(outputPath)) {
+      try { fs.unlinkSync(outputPath); } catch {}
+    }
+    throw createAbortError('Export cancelled.');
+  }
   const probe = await probeMedia(inputPath);
   const effectiveEnd = trimEnd !== undefined && trimEnd !== null ? Math.min(probe.durationSec, trimEnd) : probe.durationSec;
   const kept = computeKeptIntervals(trimStart, effectiveEnd, cuts);
@@ -726,17 +806,30 @@ async function exportGif({ inputPath, outputPath, trimStart = 0, trimEnd, cuts =
     `[s1][p]paletteuse=dither=bayer:bayer_scale=4[gout]`
   );
 
-  await runFfmpeg(
-    ['-y', '-hide_banner', '-i', inputPath, '-filter_complex', segFilters.join(';'), '-map', '[gout]', '-loop', '0', '-progress', 'pipe:1', outputPath],
-    { durationSec: keptDuration, onProgress }
-  );
+  try {
+    await runFfmpeg(
+      ['-y', '-hide_banner', '-i', inputPath, '-filter_complex', segFilters.join(';'), '-map', '[gout]', '-loop', '0', '-progress', 'pipe:1', outputPath],
+      { durationSec: keptDuration, onProgress, signal }
+    );
+  } catch (err) {
+    if (outputPath && fs.existsSync(outputPath)) {
+      try {
+        fs.unlinkSync(outputPath);
+      } catch {
+        // ignore cleanup error
+      }
+    }
+    throw err;
+  }
 
   const st = fs.statSync(outputPath);
   return { outputPath, durationSec: keptDuration, sizeBytes: st.size };
 }
 
 module.exports = {
+  THUMBNAIL_VF,
   resolveFfmpegPath,
+  runFfmpeg,
   probeMedia,
   finalizeRecording,
   generateThumbnail,
