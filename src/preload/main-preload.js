@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('quickcast', {
   requestPermission: (kind) => ipcRenderer.invoke('permissions:request', kind),
   openPermissionSettings: (kind) => ipcRenderer.invoke('permissions:openSettings', kind),
   markFirstRunComplete: () => ipcRenderer.invoke('app:markFirstRunComplete'),
+  checkForUpdates: () => ipcRenderer.invoke('app:checkForUpdates'),
 
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
   pickSaveFolder: () => ipcRenderer.invoke('settings:pickSaveFolder'),
@@ -46,6 +47,7 @@ contextBridge.exposeInMainWorld('quickcast', {
   detectSilences: (payload) => ipcRenderer.invoke('editor:detectSilences', payload),
   exportEdited: (payload) => ipcRenderer.invoke('editor:export', payload),
   exportGif: (payload) => ipcRenderer.invoke('editor:exportGif', payload),
+  cancelExport: () => ipcRenderer.invoke('editor:cancelExport'),
 
   onInputEvent: (cb) => {
     const handler = (_, data) => cb(data);

@@ -92,7 +92,7 @@ case "copy-file":
         fputs("File does not exist: \(filePath)\n", stderr)
         exit(3)
     }
-    let fileURL = NSURL(fileURLWithPath: filePath)
+    let fileURL = URL(fileURLWithPath: filePath).standardizedFileURL as NSURL
     let pb = NSPasteboard.general
     pb.clearContents()
     let ok = pb.writeObjects([fileURL])
@@ -146,32 +146,34 @@ case "monitor-input":
     let axTrusted = AXIsProcessTrusted()
     emit(["type": "status", "axTrusted": axTrusted])
 
-    NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { event in
-        let loc = NSEvent.mouseLocation
-        let screenH = primaryScreenHeight()
-        let topLeftY = screenH - loc.y
-        let btn: Int
-        switch event.type {
-        case .leftMouseDown: btn = 0
-        case .rightMouseDown: btn = 2
-        default: btn = 1
-        }
-        emit([
-            "type": "click",
-            "x": loc.x,
-            "y": topLeftY,
-            "button": btn,
-            "ts": Int64(Date().timeIntervalSince1970 * 1000)
-        ])
-    }
-
-    NSEvent.addGlobalMonitorForEvents(matching: [.keyDown]) { event in
-        if let label = formatKeyEvent(event) {
+    if axTrusted {
+        NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { event in
+            let loc = NSEvent.mouseLocation
+            let screenH = primaryScreenHeight()
+            let topLeftY = screenH - loc.y
+            let btn: Int
+            switch event.type {
+            case .leftMouseDown: btn = 0
+            case .rightMouseDown: btn = 2
+            default: btn = 1
+            }
             emit([
-                "type": "key",
-                "label": label,
+                "type": "click",
+                "x": loc.x,
+                "y": topLeftY,
+                "button": btn,
                 "ts": Int64(Date().timeIntervalSince1970 * 1000)
             ])
+        }
+
+        NSEvent.addGlobalMonitorForEvents(matching: [.keyDown]) { event in
+            if let label = formatKeyEvent(event) {
+                emit([
+                    "type": "key",
+                    "label": label,
+                    "ts": Int64(Date().timeIntervalSince1970 * 1000)
+                ])
+            }
         }
     }
 
